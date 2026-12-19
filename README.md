@@ -4,8 +4,8 @@ NUVEX is an AI assistant platform. Its first backend foundation is now deployed 
 
 ## Live backend
 - Supabase project: `NUVEX` (Singapore)
-- Authenticated Edge Function: `/functions/v1/nuvex-chat`
-- Authenticated Edge Function: `/functions/v1/nuvex-ingest`
+- JWT-protected Edge Function: `/functions/v1/nuvex-chat` (supports anonymous Supabase Auth sessions)
+- JWT-protected Edge Function: `/functions/v1/nuvex-ingest`
 - PostgreSQL: profiles, conversations, messages, memories, knowledge documents, task runs, knowledge chunks, ingestion jobs and learning feedback.
 - RLS enabled on all nine application tables.
 
@@ -46,7 +46,7 @@ The Edge Functions are deployed and active, but model calls are not live until t
 
 ## NUVEX Chat app
 A responsive browser-based chat client is available at the repository root: `index.html`.
-- Email/password sign-up and sign-in through Supabase Auth.
+- No email, password, registration or manual sign-in screen. The app creates a Supabase anonymous session automatically.
 - Chat interface with Enter-to-send and Shift+Enter for a new line.
 - Conversation history stored in `conversations` and `messages`.
 - Personal memory panel to save, view and delete user-owned memories.
@@ -55,8 +55,8 @@ A responsive browser-based chat client is available at the repository root: `ind
 
 ### Try it
 1. In GitHub, open Settings → Pages and set Build and deployment → Source to **GitHub Actions** (the deployment workflow is included).
-2. Create an account or sign in.
-3. Send a message. The chat backend requires the model and embedding secrets listed above.
-4. After the workflow succeeds, open the repository's GitHub Pages URL: `https://tm0814400497-lab.github.io/NUVEX/`. Open **ความจำของ NUVEX** to save information for later conversations.
+2. In Supabase Dashboard → Authentication → Sign In / Providers, enable **Anonymous Sign-Ins**. Keep Row Level Security enabled.
+3. After the workflow succeeds, open `https://tm0814400497-lab.github.io/NUVEX/`. The app creates an anonymous session automatically; no email or password is requested.
+4. Send a message. The chat backend still requires the model and embedding secrets listed above. Open **ความจำของ NUVEX** to save information for this anonymous session.
 
-The browser app contains only the Supabase **publishable** key. It does not contain the service-role key or model-provider secrets. Database access is protected by user-scoped Row Level Security policies. Personal memories are not automatically inferred from every message; the user chooses what to save in the memory panel.
+The browser app contains only the Supabase **publishable** key. It does not contain the service-role key or model-provider secrets. Database access is protected by user-scoped Row Level Security policies. Personal memories are not automatically inferred from every message; the user chooses what to save in the memory panel. Anonymous-session conversations and memories are scoped to that temporary Supabase user. They are not linked to an email and may not be recoverable after clearing app/browser data or switching devices.
