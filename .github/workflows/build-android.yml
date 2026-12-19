@@ -1,4 +1,5 @@
 name: Build NUVEX Android APK
+# Build a downloadable debug APK artifact for Android testing.
 
 on:
   workflow_dispatch:
