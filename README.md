@@ -54,9 +54,9 @@ A responsive browser-based chat client is available at the repository root: `ind
 - Mobile-friendly dark red/black interface.
 
 ### Try it
-1. Open the repository's GitHub Pages URL after Pages has been enabled for this repository (Settings → Pages).
+1. In GitHub, open Settings → Pages and set Build and deployment → Source to **GitHub Actions** (the deployment workflow is included).
 2. Create an account or sign in.
 3. Send a message. The chat backend requires the model and embedding secrets listed above.
-4. Open **ความจำของ NUVEX** to save information for later conversations.
+4. After the workflow succeeds, open the repository's GitHub Pages URL: `https://tm0814400497-lab.github.io/NUVEX/`. Open **ความจำของ NUVEX** to save information for later conversations.
 
 The browser app contains only the Supabase **publishable** key. It does not contain the service-role key or model-provider secrets. Database access is protected by user-scoped Row Level Security policies. Personal memories are not automatically inferred from every message; the user chooses what to save in the memory panel.
