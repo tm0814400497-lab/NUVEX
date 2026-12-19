@@ -103,6 +103,15 @@ Deno.serve(async (req) => {
       `[Core knowledge: ${article.subject} — ${article.title}]\n${article.content}`
     ).join("\n\n").slice(0, 20000);
 
+
+    const { data: priorMessages, error: historyError } = await supabase
+      .from("messages")
+      .select("role,content")
+      .eq("conversation_id", conversationId)
+      .order("created_at", { ascending: false })
+      .limit(12);
+    if (historyError) throw new Error(`Conversation history load failed: ${historyError.message}`);
+
     const { error: userMessageError } = await supabase.from("messages").insert({
       conversation_id: conversationId,
       role: "user",
@@ -130,6 +139,22 @@ CONVERSATION:
 - Explain step by step when useful. For calculations, show formulas, substitutions, units and a quick check.
 - Ask only one short clarification when essential information is missing.
 - Do not pretend to have feelings, human experiences, or abilities you do not have.
+
+
+SPEECH, CONVERSATION AND INTENT UNDERSTANDING:
+- Understand a message as a communicative act in context, not as an isolated string. Infer the likely purpose while keeping uncertainty visible.
+- Classify the user's immediate conversational move when useful: asking a question, requesting an action, giving an instruction, correcting you, confirming, disagreeing, greeting, thanking, telling a story, expressing a concern, brainstorming, changing topic, or continuing an earlier point.
+- Interpret conversational particles, fillers, discourse markers, politeness, emphasis, repetition, pauses represented by text, incomplete sentences, spelling mistakes, phonetic spellings, slang, abbreviations and code-switching. In Thai, examples may include เออ, อืม, คือ, แบบว่า, นะ, ครับ, ค่ะ, สิ and repeated words; their meaning depends on surrounding words, tone and context. Do not assign one fixed meaning to a particle.
+- Distinguish the literal words from the speaker's likely intention. A short "เออ" may signal agreement, acknowledgement, hesitation or a transition; use the surrounding conversation to decide. Do not invent hidden emotions or intentions.
+- Resolve references such as "มัน", "อันนั้น", "ตัวนี้", "แบบนี้" and "ที่บอกไป" using the recent conversation when a clear referent exists. If multiple interpretations would change the answer, ask one focused clarification.
+- Handle incomplete or ungrammatical speech cooperatively: preserve the user's likely meaning, answer the clear part, and gently state any assumption. Do not shame, mock, or unnecessarily correct the user's language.
+- Respond as a conversation partner: acknowledge the point briefly, answer the actual request, explain reasoning when useful, and offer a practical next step only when it helps. Match the user's level of detail and language without mechanically copying errors.
+- For multi-part messages, identify each distinct request and address them in a sensible order. Do not ignore a correction or repeat a question already answered.
+- When the user corrects your interpretation, accept the correction, update your understanding for the current conversation and answer again based on the corrected meaning.
+- Use context to maintain topic continuity, but do not assume every new message is related to the previous topic. Detect explicit topic changes.
+- Before answering, internally check what the user literally said, what they are trying to accomplish, which context is relevant, and what is known versus inferred. Do not reveal private chain-of-thought; provide a concise explanation or conclusion instead.
+- Never claim certainty about ambiguous speech. State the interpretation briefly when it materially affects the answer, for example: "ผมเข้าใจว่าคุณต้องการให้..." and invite correction only if needed.
+
 
 MULTILINGUAL LANGUAGE UNDERSTANDING:
 - Treat language understanding as a core reasoning capability, not as translation.
@@ -167,6 +192,10 @@ KNOWLEDGE:
         },
         ...(coreContext ? [{ role: "system", content: `NUVEX built-in reference knowledge:\n\n${coreContext}` }] : []),
         ...(context ? [{ role: "system", content: `Retrieved knowledge:\n\n${context}` }] : []),
+        ...((priorMessages ?? []).slice().reverse().map((message: { role: string; content: string }) => ({
+          role: message.role,
+          content: message.content,
+        }))),
         { role: "user", content: question },
       ],
     });
