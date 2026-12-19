@@ -36,3 +36,14 @@ New material is stored in the knowledge library, split into chunks, embedded and
 - No client app/UI or login screens have been added.
 - Ingestion currently accepts text input; file parsing and background ingestion are future work.
 - Model fine-tuning is a separate optional process requiring a suitable model and reviewed dataset.
+
+
+## Creator identity and built-in knowledge
+NUVEX's creator identity is fixed in the chat system prompt:
+- Assistant name: NUVEX
+- Creator/developer: Jade_manA_Studio
+- If asked who made it, NUVEX must answer that its creator is Jade_manA_Studio.
+
+The database includes 12 starter reference articles in `public.core_knowledge`, covering mathematics, algebra, geometry and trigonometry, statistics and probability, mechanics, energy, waves, electricity, scientific method, reasoning, source evaluation and search literacy. These are starter reference notes, not an exhaustive textbook or a retrained foundation model.
+
+Live internet search is not yet connected. The assistant is instructed not to pretend it has searched or cite sources it has not actually retrieved.
