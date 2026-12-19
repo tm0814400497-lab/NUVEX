@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7fd">
+<title>NUVEX</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="world.css">
+<script>
+/* ความสูงหน้าจอ = พื้นที่ที่เห็นจริง (ไม่รวมแป้นพิมพ์ของมือถือ) ทุกยี่ห้อ */
+(function(){
+  function fit(){
+    try{
+      var h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      document.documentElement.style.setProperty('--vh', h + 'px');
+      window.scrollTo(0, 0);
+    }catch(e){}
+  }
+  try{
+    if(window.visualViewport) window.visualViewport.addEventListener('resize', fit);
+    window.addEventListener('resize', fit);
+    window.addEventListener('orientationchange', fit);
+  }catch(e){}
+  fit();
+})();
+</script>
+</head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="logo" viewBox="350 350 545 365"><defs>
+<linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#9aa6ff"/><stop offset="1" stop-color="#3f8cff"/></linearGradient>
+<linearGradient id="lg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8450ff"/><stop offset="1" stop-color="#3d5cf0"/></linearGradient>
+<linearGradient id="lg3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a47f5"/><stop offset="1" stop-color="#3a22b8"/></linearGradient>
+<linearGradient id="lg0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d7d8ee"/></linearGradient>
+</defs>
+<path d="M362 703 L394 470 C402 410 446 372 500 380 C526 384 544 396 556 406 L503 485 L503 628 Z" fill="url(#lg0)"/>
+<path d="M556 406 L790 604 C815 626 845 628 862 606 C876 588 884 575 884 560 L884 620 C884 668 840 697 795 695 C772 693 752 683 735 668 L503 485 Z" fill="url(#lg1)"/>
+<path d="M775 416 L884 360 L884 600 C870 625 850 632 826 626 C800 618 782 600 775 592 Z" fill="url(#lg2)"/>
+<path d="M536 545 L700 683 L536 683 Z" fill="url(#lg3)"/>
+</symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-speak" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10H4z"/><path d="M16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h8"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M5 18l5-5 4 4 2-2 4 4"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+</svg>
+
+<header>
+  <button class="ic" id="menu" aria-label="เปิดรายการแชต"><svg class="i"><use href="#i-menu"/></svg></button>
+  <div class="brand"><span class="logo"><svg><use href="#logo"/></svg></span></div>
+  <span class="chip" id="state">พัก</span>
+  <button class="ic" id="worldbtn" hidden aria-label="จอการทำงาน"><svg class="i"><use href="#i-globe"/></svg></button>
+</header>
+
+<main id="msgs" aria-live="polite"></main>
+<div id="player" hidden>
+  <button class="ic" id="pplay" aria-label="เล่นเสียง"></button>
+  <input type="range" id="pseek" min="0" max="1000" value="0" aria-label="ตำแหน่งเสียง">
+  <span id="ptime">0:00 / 0:00</span>
+  <button id="pspeed" aria-label="ความเร็วเสียง">1x</button>
+  <button class="ic" id="pclose" aria-label="ปิดตัวเล่นเสียง"><svg class="i"><use href="#i-x"/></svg></button>
+</div>
+<div id="tools">
+  <button type="button" class="ic" id="imgbtn" aria-label="ส่งรูปภาพ"><svg class="i"><use href="#i-image"/></svg></button>
+  <div id="modebar" role="group" aria-label="เลือกโหมด"></div>
+  <select id="mode" aria-label="โหมด" hidden><option value="normal">ทั่วไป</option><option value="deep">ค้นลึก</option><option value="fast">เร็ว</option><option value="code">โค้ด</option><option value="write">โพสต์</option></select>
+  <input type="file" id="imgfile" accept="image/*" hidden>
+</div>
+<form id="form" autocomplete="off">
+  <input id="text" placeholder="พิมพ์ข้อความ" aria-label="ข้อความ" enterkeyhint="send">
+  <button class="grad" id="send" aria-label="ส่ง"><svg class="i"><use href="#i-send"/></svg></button>
+</form>
+
+<div id="scrim" hidden></div>
+<aside id="drawer" aria-label="รายการแชต">
+  <button class="grad" id="newchat"><svg class="i" style="vertical-align:-5px;margin-right:6px"><use href="#i-plus"/></svg>แชตใหม่</button>
+  <input id="find" placeholder="ค้นหาแชต" aria-label="ค้นหาแชต" style="margin-top:10px">
+  <div id="chatlist"></div>
+  <p style="color:var(--mute);font-size:12.5px;margin:8px 0 0">แต่ละแชตแยกกัน ไม่จำข้อความข้ามห้อง</p>
+  <button id="gear" class="setbtn"><svg class="i"><use href="#i-gear"/></svg>ตั้งค่า</button>
+</aside>
+
+<section id="sheet" aria-label="ตั้งค่าและระบบเรียนรู้">
+  <div class="row" style="justify-content:space-between;align-items:center;margin:0"><span style="display:flex;align-items:center;gap:10px"><span class="logo"><svg><use href="#logo"/></svg></span><b id="settitle">ตั้งค่า NUVEX</b></span><button class="ic" id="closesheet" aria-label="ปิด"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <p>แชตของคุณเก็บในเครื่องนี้ ไม่ถูกส่งไปเซิร์ฟเวอร์ของเรา แต่คำที่ใช้ค้นจะถูกส่งไปยังแหล่งข้อมูลสาธารณะและบริการแปลภาษาเพื่อหาคำตอบ แอปเรียนรู้เบื้องหลังจากแหล่งสาธารณะ และแชร์ความรู้นั้นให้ผู้ใช้คนอื่นได้ (ปิดได้ด้านล่าง)</p>
+  <label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="autolearn" style="width:22px;height:22px"> เรียนรู้เบื้องหลังเมื่อเปิดแอป (กินแบตและอินเทอร์เน็ต)</label>
+  <h3>🧭 โหมดการตอบ</h3>
+  <p class="hint">เลือกได้ที่แถบเหนือช่องพิมพ์</p>
+  <div class="modes">
+    <div><b>ธรรมดา</b> ค้นหลายแหล่งพร้อมกัน แล้วเทียบและเรียบเรียงคำตอบ</div>
+    <div><b>ค้นลึก</b> ค้นจากแหล่งมากขึ้นและรอนานขึ้น เหมาะกับคำถามยาก</div>
+    <div><b>เร็ว</b> ค้นน้อยแหล่ง ตอบไว ถ้ามีในความจำจะตอบทันที</div>
+    <div><b>โค้ด</b> บอกหัวข้อ เช่น roblox, python แล้วได้โค้ดพร้อมคำอธิบาย ถ้าไม่ชัดจะถามกลับ</div>
+    <div><b>โพสต์</b> พิมพ์หัวข้อ แล้วได้ร่างโพสต์พร้อมข้อมูลประกอบ (ถ้าพิมพ์เป็นคำถาม จะตอบเป็นข้อมูลแทน)</div>
+  </div>
+  <div id="adv" hidden>
+  <h3>สมองโมเดล</h3>
+  <div class="row"><select id="size" aria-label="ขนาด" style="flex:1"></select><button id="build">สร้าง / โหลดความจำ</button></div>
+  <p id="info"></p>
+  <h3>การเรียน</h3>
+  <div class="row"><button class="grad" id="learn">เริ่มเรียน</button><button id="stop">หยุด</button><button id="test">ทดสอบความรู้</button></div>
+    <p id="stats"></p>
+  <div id="log"></div>
+  <h3>แหล่งความรู้ (URL บรรทัดละแห่ง)</h3>
+  <textarea id="hosts" rows="5" aria-label="แหล่งความรู้"></textarea>
+  <p>รองรับ Wikipedia, Wikibooks, Wikisource, Wiktionary, Wikiversity, Wikinews, Wikivoyage, Wikiquote ทุกภาษา เนื้อหาใช้สัญญาอนุญาต CC BY-SA</p>
+  </div>
+  <h3>🔊 เสียงอ่านคำตอบ</h3>
+  <p class="hint">เลือกเสียงที่ฟังชัดที่สุด แล้วปรับสูงต่ำและความเร็วได้ กดปุ่มลองฟังเพื่อเช็กทันที</p>
+  <div class="row"><select id="voicemode" aria-label="เสียงอ่าน"><option value="native">เสียงของเครื่อง (แนะนำ)</option><option value="own">เสียงที่สร้างเอง</option></select></div>
+  <p>เสียงที่สร้างเองเป็นเสียงสังเคราะห์แบบหุ่นยนต์ ยังอ่านผิดบางคำ ถ้าฟังไม่ออกให้เลือกเสียงของเครื่อง</p>
+  <label>ความสูงต่ำของเสียง <input type="range" id="vpitch" min="0.6" max="1.4" step="0.05" value="1"></label>
+  <label>ความเร็ว (ลากซ้ายเพื่อยืดเสียง) <input type="range" id="vspeed" min="0.5" max="1.5" step="0.05" value="1"></label>
+  <div class="row"><button id="vtest">ลองฟังเสียง</button></div>
+  <h3>🌐 แชร์ความรู้ร่วมกัน</h3>
+  <p class="hint">ความรู้ที่แอปเรียนจากวิกิจะถูกส่งเข้ากล่องรอตรวจ เมื่อผ่านแล้วผู้ใช้คนอื่นจะได้รับด้วย</p>
+  <div class="row"><button id="cloudpush">ส่งความรู้ขึ้นเซิร์ฟเวอร์</button><button id="cloudpull">ดึงความรู้จากเซิร์ฟเวอร์</button></div>
+  <label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="autoshare" style="width:22px;height:22px"> แชร์ความรู้จาก Wikipedia และวิกิในเครือให้ผู้ใช้อื่น (ไม่ส่งแชต)</label>
+  <p id="cloudinfo">ดึงความรู้ใหม่เองตอนเปิดแอป ความรู้ที่ส่งจะเข้ากล่องรอตรวจก่อนเข้าคลังกลาง</p>
+  <h3>🗑️ ข้อมูลในเครื่อง</h3>
+  <p class="hint">ลบความรู้และสมองที่แอปเรียนไว้ในเครื่องนี้ แล้วเริ่มเรียนใหม่ได้</p>
+  <div class="row"><button id="reset">ลบความรู้และสมองที่เรียนมา</button></div>
+  <h3>ℹ️ เกี่ยวกับ NUVEX</h3>
+  <p class="hint">ความรู้ส่วนหนึ่งมาจาก Wikipedia และโครงการวิกิในเครือ ภายใต้สัญญาอนุญาต CC BY-SA 4.0 (ดูชื่อแหล่งใต้คำตอบ) แอปค้นหลายแหล่งมาเรียบเรียง คำตอบอาจผิดพลาดได้ ควรตรวจสอบก่อนใช้กับเรื่องสำคัญ เช่น สุขภาพ กฎหมาย และการเงิน</p>
+</section>
+
+<section id="world" hidden aria-label="จอติดตามการทำงาน">
+  <div class="wbar">
+    <button class="ic" id="wclose" aria-label="ปิดจอติดตาม"><svg class="i"><use href="#i-x"/></svg></button>
+    <b>จอการทำงาน</b>
+  </div>
+  <div class="mons">
+    <div class="mon"><h4>ทวนตัวอย่างโค้ด · <span id="mcodename"></span></h4><pre id="mcode"></pre></div>
+    <div class="mon"><h4>ค้นหาข้อมูล</h4><pre id="msearch"></pre></div>
+    <div class="mon"><h4>การเรียนรู้</h4><pre id="mlearn"></pre></div>
+    <div class="mon"><h4>เครื่องนี้</h4><pre id="mdevice"></pre></div>
+  </div>
+</section>
+<div id="splash" aria-hidden="true">
+  <div class="sp-ring"></div><div class="sp-ring r2"></div>
+  <svg class="sp-logo" viewBox="350 350 545 365"><use href="#logo"/></svg>
+  <div class="sp-word"><span>N</span><span>U</span><span>V</span><span>E</span><span>X</span></div>
+  <div class="sp-tag">ถามอะไรก็ได้ ค้นให้หลายแหล่ง</div>
+</div>
+<script>
+(function(){ try { var sv = document.querySelector("#splash .sp-logo"), sy = document.getElementById("logo"); if(sv && sy) sv.innerHTML = sy.innerHTML.replace(/<defs>[\s\S]*?<\/defs>/, ""); } catch(e){} })();
+</script>
+<div id="toast" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="a_core.js"></script>
+<script src="b_brain.js"></script>
+<script src="e_world.js"></script>
+<script src="i_processing_brain.js"></script>
+<script src="c_chat.js"></script>
+<script src="f_cloud.js"></script>
+<script src="h_code.js"></script>
+<script src="h_src1.js"></script>
+<script src="h_src2.js"></script>
+<script src="h_src3.js"></script>
+<script src="h_net.js"></script>
+<script src="h_lang.js"></script>
+<script src="h_search1.js"></script>
+<script src="h_search2.js"></script>
+<script src="h_ui.js"></script>
+<script src="h_talk.js"></script>
+<script src="h_council.js"></script>
+<script src="h_vcore.js"></script>
+<script src="h_vision.js"></script>
+<script src="g_synth.js"></script>
+<script src="g_player.js"></script>
+</body></html>
