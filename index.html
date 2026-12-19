@@ -19,24 +19,12 @@ button,input,textarea{font:inherit}button{cursor:pointer}.hidden{display:none!im
 </style>
 </head>
 <body>
-<section id="authScreen">
- <div class="auth-card">
-  <div class="brand"><div class="logo">N.</div><div><h1>NUVEX</h1><small>PERSONAL AI WORKSPACE</small></div></div>
-  <h2 id="authTitle">เข้าสู่ระบบ</h2><p class="sub" id="authSub">เข้าสู่ระบบเพื่อเริ่มสนทนากับ NUVEX และใช้พื้นที่ความจำส่วนตัว</p>
-  <form id="authForm">
-   <div class="field"><label>อีเมล</label><input id="email" type="email" autocomplete="email" required placeholder="you@example.com"></div>
-   <div class="field"><label>รหัสผ่าน</label><input id="password" type="password" autocomplete="current-password" minlength="6" required placeholder="อย่างน้อย 6 ตัวอักษร"></div>
-   <button class="primary wide" id="authSubmit">เข้าสู่ระบบ</button>
-  </form>
-  <button class="linkbtn" id="authToggle">ยังไม่มีบัญชี? สมัครสมาชิก</button><div class="auth-error" id="authError"></div>
- </div>
-</section>
-<div id="app" class="hidden">
+<div id="app">
  <aside class="sidebar" id="sidebar">
   <div class="side-head"><div class="side-brand"><div class="logo">N.</div><div><b>NUVEX</b><small>AI WORKSPACE</small></div></div></div>
   <button class="newchat" id="newChat"><span>＋</span> แชตใหม่</button>
   <div class="section-label">ประวัติการสนทนา</div><div class="conversation-list" id="conversationList"></div>
-  <div class="side-bottom"><button class="memory-open" id="openMemory">◈　ความจำของ NUVEX</button><div class="user-row"><span id="userEmail"></span><button class="logout" id="logout">ออกจากระบบ</button></div></div>
+  <div class="side-bottom"><button class="memory-open" id="openMemory">◈　ความจำของ NUVEX</button><div class="user-row">ใช้งานได้ทันที · ไม่ต้องสมัครสมาชิก</div></div>
  </aside>
  <main class="main">
   <header class="topbar"><button class="iconbtn mobile-menu" id="mobileMenu" aria-label="เปิดเมนู">☰</button><div class="top-title">NUVEX <small id="chatSubtitle">พร้อมสนทนา</small></div><div class="online"><span class="dot"></span> AI Workspace</div></header>
@@ -46,7 +34,7 @@ button,input,textarea{font:inherit}button{cursor:pointer}.hidden{display:none!im
    </section><div class="messages" id="messages"></div>
   </div>
   <div class="composer-wrap"><div class="composer"><textarea id="prompt" rows="1" placeholder="ส่งข้อความถึง NUVEX..."></textarea><div class="composer-bottom"><span class="hint">Enter เพื่อส่ง · Shift + Enter เพื่อขึ้นบรรทัดใหม่</span><button class="send" id="send" aria-label="ส่งข้อความ">↑</button></div></div></div>
-  <div class="memory-panel hidden" id="memoryPanel"><div class="panel-head"><h3>◈ ความจำส่วนตัว</h3><button class="iconbtn" id="closeMemory">✕</button></div><p class="memory-note">บันทึกข้อมูลที่ต้องการให้ NUVEX นำกลับมาใช้ประกอบการสนทนา ข้อมูลนี้แยกตามบัญชีและอยู่ภายใต้สิทธิ์ส่วนตัวของคุณ</p><textarea id="memoryText" placeholder="เช่น ฉันกำลังพัฒนาโปรเจกต์ NUVEX..."></textarea><select id="memoryType"><option value="preference">ความชอบ</option><option value="project">โปรเจกต์</option><option value="instruction">คำแนะนำ</option><option value="general">ข้อมูลทั่วไป</option></select><button class="primary memory-add" id="saveMemory">บันทึกความจำ</button><div class="section-label">รายการความจำ</div><div id="memoryList"></div></div>
+  <div class="memory-panel hidden" id="memoryPanel"><div class="panel-head"><h3>◈ ความจำส่วนตัว</h3><button class="iconbtn" id="closeMemory">✕</button></div><p class="memory-note">บันทึกข้อมูลที่ต้องการให้ NUVEX นำกลับมาใช้ในเซสชันนี้ ความจำผูกกับอุปกรณ์และเบราว์เซอร์นี้ หากล้างข้อมูลแอปหรือเปลี่ยนอุปกรณ์อาจเรียกคืนไม่ได้</p><textarea id="memoryText" placeholder="เช่น ฉันกำลังพัฒนาโปรเจกต์ NUVEX..."></textarea><select id="memoryType"><option value="preference">ความชอบ</option><option value="project">โปรเจกต์</option><option value="instruction">คำแนะนำ</option><option value="general">ข้อมูลทั่วไป</option></select><button class="primary memory-add" id="saveMemory">บันทึกความจำ</button><div class="section-label">รายการความจำ</div><div id="memoryList"></div></div>
  </main>
 </div>
 <script>
@@ -54,33 +42,76 @@ button,input,textarea{font:inherit}button{cursor:pointer}.hidden{display:none!im
  const SUPABASE_URL = "https://qzssgbtraddlqndxvjqx.supabase.co";
  const SUPABASE_KEY = "sb_publishable_z2LiZ_GF9I3-_KkAikyxJA_9B-s6mi1";
  const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
- let session=null, activeConversation=null, busy=false, signup=false;
+ let session=null, activeConversation=null, busy=false, appReady=false;
  const $ = id => document.getElementById(id);
- const escapeText = value => String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
- function toast(message){const old=document.querySelector(".toast");if(old)old.remove();const el=document.createElement("div");el.className="toast";el.textContent=message;$("app").append(el);setTimeout(()=>el.remove(),3600)}
- function showAuth(){ $("authScreen").classList.remove("hidden");$("app").classList.add("hidden");}
- function showApp(){ $("authScreen").classList.add("hidden");$("app").classList.remove("hidden");$("userEmail").textContent=session?.user?.email||"บัญชีผู้ใช้";loadConversations(); }
- function setAuthMode(){ $("authTitle").textContent=signup?"สมัครสมาชิก":"เข้าสู่ระบบ";$("authSub").textContent=signup?"สมัครบัญชีแล้วเข้าใช้งานได้ทันที":"เข้าสู่ระบบเพื่อเริ่มสนทนากับ NUVEX และใช้พื้นที่ความจำส่วนตัว";$("authSubmit").textContent=signup?"สร้างบัญชี":"เข้าสู่ระบบ";$("authToggle").textContent=signup?"มีบัญชีแล้ว? เข้าสู่ระบบ":"ยังไม่มีบัญชี? สมัครสมาชิก";$("password").autocomplete=signup?"new-password":"current-password";$("authError").textContent="";}
- $("authToggle").onclick=()=>{signup=!signup;setAuthMode()};
- $("authForm").onsubmit=async e=>{e.preventDefault();$("authSubmit").disabled=true;$("authError").textContent="กำลังดำเนินการ...";try{const email=$("email").value.trim(),password=$("password").value;const result=signup?await db.auth.signUp({email,password}):await db.auth.signInWithPassword({email,password});if(result.error)throw result.error;if(signup&&!result.data.session){$("authError").textContent="Supabase ยังเปิดการยืนยันอีเมลอยู่ ต้องปิดที่ Authentication → Providers → Email → Confirm email แล้วลองสมัครอีกครั้ง";return;}session=result.data.session;showApp()}catch(err){$("authError").textContent=err.message||"ไม่สามารถเข้าสู่ระบบได้"}finally{$("authSubmit").disabled=false}};
+ function toast(message){const old=document.querySelector(".toast");if(old)old.remove();const el=document.createElement("div");el.className="toast";el.textContent=message;$("app").append(el);setTimeout(()=>el.remove(),4200)}
+ function showApp(){ $("app").classList.remove("hidden");$("chatSubtitle").textContent="พร้อมสนทนา";loadConversations(); }
+ async function ensureAnonymousSession(){
+   $("chatSubtitle").textContent="กำลังเตรียมพื้นที่สนทนา...";
+   try {
+     const {data,error}=await db.auth.getSession();if(error)throw error;
+     if(data.session){session=data.session;appReady=true;showApp();return;}
+     const result=await db.auth.signInAnonymously();if(result.error)throw result.error;
+     session=result.data.session;if(!session)throw new Error("ไม่สามารถสร้างเซสชันผู้ใช้ชั่วคราวได้");
+     appReady=true;showApp();
+   } catch(err) {$("chatSubtitle").textContent="ยังเชื่อมต่อไม่ได้";toast("เริ่มใช้งานไม่ได้: "+(err.message||"ตรวจสอบการเปิด Anonymous Sign-ins ใน Supabase"))}
+ }
+ db.auth.onAuthStateChange((_event,newSession)=>{if(newSession){session=newSession;appReady=true;showApp()}else{session=null;appReady=false}});
  $("mobileMenu").onclick=()=> $("sidebar").classList.toggle("mobile-open");
- $("logout").onclick=async()=>{await db.auth.signOut();session=null;activeConversation=null;showAuth()};
- db.auth.onAuthStateChange((_event,newSession)=>{session=newSession;if(session)showApp();else showAuth()});
- async function loadConversations(){if(!session)return;const {data,error}=await db.from("conversations").select("id,title,updated_at").order("updated_at",{ascending:false}).limit(60);if(error){toast("โหลดประวัติไม่ได้: "+error.message);return}const list=$("conversationList");list.replaceChildren();(data||[]).forEach(c=>{const b=document.createElement("button");b.className="conv"+(c.id===activeConversation?" active":"");b.textContent=c.title||"บทสนทนาใหม่";b.onclick=()=>openConversation(c.id);list.append(b)})}
- function addMessage(role,text){$("welcome").classList.add("hidden");const row=document.createElement("div");row.className="message "+(role==="user"?"user":"ai");const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent=role==="user"?"คุณ":"N.";const bubble=document.createElement("div");bubble.className="bubble";bubble.textContent=text;row.append(avatar,bubble);$("messages").append(row);$("chatScroll").scrollTop=$("chatScroll").scrollHeight;return row}
+ async function loadConversations(){
+   if(!session)return;
+   const {data,error}=await db.from("conversations").select("id,title,updated_at").order("updated_at",{ascending:false}).limit(60);
+   if(error){toast("โหลดประวัติไม่ได้: "+error.message);return}
+   const list=$("conversationList");list.replaceChildren();
+   (data||[]).forEach(c=>{const b=document.createElement("button");b.className="conv"+(c.id===activeConversation?" active":"");b.textContent=c.title||"บทสนทนาใหม่";b.onclick=()=>openConversation(c.id);list.append(b)});
+ }
+ function addMessage(role,text){
+   $("welcome").classList.add("hidden");const row=document.createElement("div");row.className="message "+(role==="user"?"user":"ai");
+   const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent=role==="user"?"คุณ":"N.";
+   const bubble=document.createElement("div");bubble.className="bubble";bubble.textContent=text;row.append(avatar,bubble);
+   $("messages").append(row);$("chatScroll").scrollTop=$("chatScroll").scrollHeight;return row;
+ }
  function clearChat(){ $("messages").replaceChildren();$("welcome").classList.remove("hidden");$("chatSubtitle").textContent="พร้อมสนทนา"; }
- async function openConversation(id){$("sidebar").classList.remove("mobile-open");activeConversation=id;clearChat();const {data,error}=await db.from("messages").select("role,content").eq("conversation_id",id).order("created_at",{ascending:true}).limit(100);if(error){toast("เปิดประวัติไม่ได้: "+error.message);return}(data||[]).forEach(m=>addMessage(m.role,m.content));$("chatSubtitle").textContent="ประวัติการสนทนา";loadConversations()}
+ async function openConversation(id){
+   $("sidebar").classList.remove("mobile-open");activeConversation=id;clearChat();
+   const {data,error}=await db.from("messages").select("role,content").eq("conversation_id",id).order("created_at",{ascending:true}).limit(100);
+   if(error){toast("เปิดประวัติไม่ได้: "+error.message);return}
+   (data||[]).forEach(m=>addMessage(m.role,m.content));$("chatSubtitle").textContent="ประวัติการสนทนา";loadConversations();
+ }
  $("newChat").onclick=()=>{$("sidebar").classList.remove("mobile-open");activeConversation=null;clearChat();loadConversations();$("prompt").focus()};
- async function sendMessage(text){if(!text.trim()||busy)return;if(!session){toast("กรุณาเข้าสู่ระบบก่อน");return}busy=true;$("send").disabled=true;$("prompt").disabled=true;addMessage("user",text);$("welcome").classList.add("hidden");const typing=addMessage("ai","");typing.querySelector(".bubble").innerHTML='<div class="typing"><i></i><i></i><i></i></div>';try{const {data,error}=await db.functions.invoke("nuvex-chat",{body:{question:text,conversation_id:activeConversation}});if(error)throw error;if(data?.error)throw new Error(data.error);typing.querySelector(".bubble").textContent=data.answer||"NUVEX ไม่ได้รับคำตอบ";if(data.conversation_id)activeConversation=data.conversation_id;$("chatSubtitle").textContent="กำลังสนทนา";await loadConversations()}catch(err){typing.querySelector(".bubble").textContent="ส่งข้อความไม่สำเร็จ: "+(err.message||"โปรดลองอีกครั้ง");toast("ตรวจสอบการตั้งค่าโมเดลและการเชื่อมต่อ Supabase")}finally{busy=false;$("send").disabled=false;$("prompt").disabled=false;$("prompt").focus();$("chatScroll").scrollTop=$("chatScroll").scrollHeight}}
+ async function sendMessage(text){
+   if(!text.trim()||busy)return;if(!session||!appReady){toast("ระบบกำลังเตรียมพื้นที่สนทนา โปรดลองอีกครั้ง");return}
+   busy=true;$("send").disabled=true;$("prompt").disabled=true;addMessage("user",text);
+   const typing=addMessage("ai","");typing.querySelector(".bubble").innerHTML='<div class="typing"><i></i><i></i><i></i></div>';
+   try{
+     const {data,error}=await db.functions.invoke("nuvex-chat",{body:{question:text,conversation_id:activeConversation}});
+     if(error)throw error;if(data?.error)throw new Error(data.error);
+     typing.querySelector(".bubble").textContent=data.answer||"NUVEX ไม่ได้รับคำตอบ";
+     if(data.conversation_id)activeConversation=data.conversation_id;
+     $("chatSubtitle").textContent="กำลังสนทนา";await loadConversations();
+   }catch(err){typing.querySelector(".bubble").textContent="ส่งข้อความไม่สำเร็จ: "+(err.message||"โปรดลองอีกครั้ง");toast("ตรวจสอบการตั้งค่าโมเดลและการเชื่อมต่อ Supabase")}
+   finally{busy=false;$("send").disabled=false;$("prompt").disabled=false;$("prompt").focus();$("chatScroll").scrollTop=$("chatScroll").scrollHeight}
+ }
  $("send").onclick=()=>{const text=$("prompt").value.trim();if(!text)return;$("prompt").value="";$("prompt").style.height="auto";sendMessage(text)};
  $("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("send").click()}});
  $("prompt").addEventListener("input",()=>{$("prompt").style.height="auto";$("prompt").style.height=Math.min($("prompt").scrollHeight,180)+"px"});
- document.querySelectorAll(".suggestion").forEach(b=>b.onclick=()=>{ $("prompt").value=b.textContent;$("prompt").focus()});
+ document.querySelectorAll(".suggestion").forEach(b=>b.onclick=()=>{$("prompt").value=b.textContent;$("prompt").focus()});
  $("openMemory").onclick=()=>{$("sidebar").classList.remove("mobile-open");$("memoryPanel").classList.remove("hidden");loadMemories()};
  $("closeMemory").onclick=()=> $("memoryPanel").classList.add("hidden");
- async function loadMemories(){if(!session)return;const {data,error}=await db.from("memories").select("id,content,memory_type,importance,created_at").order("importance",{ascending:false}).order("created_at",{ascending:false}).limit(50);if(error){$("memoryList").textContent="โหลดความจำไม่สำเร็จ: "+error.message;return}const list=$("memoryList");list.replaceChildren();if(!data?.length){list.textContent="ยังไม่มีข้อมูลความจำ";return}data.forEach(m=>{const item=document.createElement("div");item.className="memory-item";const del=document.createElement("button");del.className="memory-delete";del.textContent="ลบ";del.onclick=async()=>{const {error}=await db.from("memories").delete().eq("id",m.id);if(error)toast(error.message);else loadMemories()};item.textContent=m.content;const meta=document.createElement("small");meta.textContent=(m.memory_type||"general")+" · "+new Date(m.created_at).toLocaleDateString("th-TH");item.append(del,meta);list.append(item)})}
- $("saveMemory").onclick=async()=>{const content=$("memoryText").value.trim();if(!content)return toast("พิมพ์ข้อมูลที่ต้องการจำก่อน");const {error}=await db.from("memories").insert({user_id:session.user.id,content,memory_type:$("memoryType").value,importance:3});if(error){toast("บันทึกไม่สำเร็จ: "+error.message);return}$("memoryText").value="";toast("บันทึกความจำแล้ว");loadMemories()};
- db.auth.getSession().then(({data})=>{session=data.session;if(session)showApp();else showAuth()});
+ async function loadMemories(){
+   if(!session)return;
+   const {data,error}=await db.from("memories").select("id,content,memory_type,importance,created_at").order("importance",{ascending:false}).order("created_at",{ascending:false}).limit(50);
+   if(error){$("memoryList").textContent="โหลดความจำไม่สำเร็จ: "+error.message;return}
+   const list=$("memoryList");list.replaceChildren();if(!data?.length){list.textContent="ยังไม่มีข้อมูลความจำ";return}
+   data.forEach(m=>{const item=document.createElement("div");item.className="memory-item";const del=document.createElement("button");del.className="memory-delete";del.textContent="ลบ";del.onclick=async()=>{const {error}=await db.from("memories").delete().eq("id",m.id);if(error)toast(error.message);else loadMemories()};item.textContent=m.content;const meta=document.createElement("small");meta.textContent=(m.memory_type||"general")+" · "+new Date(m.created_at).toLocaleDateString("th-TH");item.append(del,meta);list.append(item)});
+ }
+ $("saveMemory").onclick=async()=>{
+   if(!session)return toast("กำลังเตรียมพื้นที่สนทนา");const content=$("memoryText").value.trim();if(!content)return toast("พิมพ์ข้อมูลที่ต้องการจำก่อน");
+   const {error}=await db.from("memories").insert({user_id:session.user.id,content,memory_type:$("memoryType").value,importance:3});
+   if(error){toast("บันทึกไม่สำเร็จ: "+error.message);return}
+   $("memoryText").value="";toast("บันทึกความจำในเซสชันนี้แล้ว");loadMemories();
+ };
+ ensureAnonymousSession();
 })();
 </script>
 </body></html>
