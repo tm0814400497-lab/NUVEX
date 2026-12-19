@@ -37,3 +37,8 @@ The Edge Functions are deployed and active, but model calls are not live until t
 - 12 curated starter knowledge articles are stored in `public.core_knowledge`: mathematics, algebra, geometry/trigonometry, statistics/probability, classical mechanics, energy, waves, electricity, scientific method, reasoning, source evaluation and search literacy.
 - Core knowledge is readable by authenticated users and cannot be edited by public client roles.
 - Live internet search is not connected yet; NUVEX must not claim it searched the web until a search provider/tool is configured.
+
+## Multilingual intelligence
+- The chat behavior now includes language detection, multilingual replies, translation, language teaching, dialect awareness and uncertainty handling.
+- Architecture and evaluation requirements: [docs/NUVEX_MULTILINGUAL.md](docs/NUVEX_MULTILINGUAL.md).
+- Actual language coverage depends on the configured model and must be tested; this prompt update does not train a new foundation model.
