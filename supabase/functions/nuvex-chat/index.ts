@@ -141,7 +141,6 @@ KNOWLEDGE:
 - Retrieved knowledge is context, not proof that a foundation model has been retrained.`,
         },
         ...(coreContext ? [{ role: "system", content: `NUVEX built-in reference knowledge:\n\n${coreContext}` }] : []),
-        },
         ...(context ? [{ role: "system", content: `Retrieved knowledge:\n\n${context}` }] : []),
         { role: "user", content: question },
       ],
