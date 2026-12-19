@@ -29,3 +29,11 @@ Supabase provides `SUPABASE_URL` and `SUPABASE_ANON_KEY` to Edge Functions. Neve
 
 ## Current limitation
 The Edge Functions are deployed and active, but model calls are not live until the provider secrets above are configured. The repository does not yet contain the client app/UI. This is a retrieval-augmented AI backend, not a newly trained foundation model.
+
+
+## Identity and starter knowledge
+- NUVEX identifies its creator/developer as **Jade_manA_Studio**.
+- Its chat system prompt includes creator identity, natural conversation rules, step-by-step explanations, uncertainty handling and source-evaluation guidance.
+- 12 curated starter knowledge articles are stored in `public.core_knowledge`: mathematics, algebra, geometry/trigonometry, statistics/probability, classical mechanics, energy, waves, electricity, scientific method, reasoning, source evaluation and search literacy.
+- Core knowledge is readable by authenticated users and cannot be edited by public client roles.
+- Live internet search is not connected yet; NUVEX must not claim it searched the web until a search provider/tool is configured.
