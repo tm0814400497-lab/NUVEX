@@ -42,3 +42,21 @@ The Edge Functions are deployed and active, but model calls are not live until t
 - The chat behavior now includes language detection, multilingual replies, translation, language teaching, dialect awareness and uncertainty handling.
 - Architecture and evaluation requirements: [docs/NUVEX_MULTILINGUAL.md](docs/NUVEX_MULTILINGUAL.md).
 - Actual language coverage depends on the configured model and must be tested; this prompt update does not train a new foundation model.
+
+
+## NUVEX Chat app
+A responsive browser-based chat client is available at the repository root: `index.html`.
+- Email/password sign-up and sign-in through Supabase Auth.
+- Chat interface with Enter-to-send and Shift+Enter for a new line.
+- Conversation history stored in `conversations` and `messages`.
+- Personal memory panel to save, view and delete user-owned memories.
+- Saved memories are loaded into the authenticated chat context (up to 12 highest-priority entries).
+- Mobile-friendly dark red/black interface.
+
+### Try it
+1. Open the repository's GitHub Pages URL after Pages has been enabled for this repository (Settings → Pages).
+2. Create an account or sign in.
+3. Send a message. The chat backend requires the model and embedding secrets listed above.
+4. Open **ความจำของ NUVEX** to save information for later conversations.
+
+The browser app contains only the Supabase **publishable** key. It does not contain the service-role key or model-provider secrets. Database access is protected by user-scoped Row Level Security policies. Personal memories are not automatically inferred from every message; the user chooses what to save in the memory panel.
