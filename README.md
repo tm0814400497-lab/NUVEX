@@ -1,48 +1,31 @@
 # NUVEX
 
-NUVEX is an AI assistant platform. This repository currently contains the project starter and its database foundation.
+NUVEX is an AI assistant platform. Its first backend foundation is now deployed on Supabase.
 
-## Architecture
+## Live backend
+- Supabase project: `NUVEX` (Singapore)
+- Authenticated Edge Function: `/functions/v1/nuvex-chat`
+- Authenticated Edge Function: `/functions/v1/nuvex-ingest`
+- PostgreSQL: profiles, conversations, messages, memories, knowledge documents, task runs, knowledge chunks, ingestion jobs and learning feedback.
+- RLS enabled on all nine application tables.
 
-- **AI runtime**: model provider and orchestration layer (to be implemented).
-- **Conversation store**: PostgreSQL tables for conversations and messages.
-- **Memory store**: user-scoped persistent memories.
-- **Knowledge store**: user-scoped documents and metadata for retrieval.
-- **Task history**: queued/running/completed task records.
-- **Security**: Supabase Auth identity with Row Level Security (RLS) on every user-data table.
+## Core capabilities
+- Store conversations and messages.
+- Add text knowledge, split it into chunks, create embeddings and store them.
+- Retrieve relevant knowledge using pgvector cosine similarity.
+- Generate answers using a configured OpenAI-compatible chat model.
+- Store user feedback separately; feedback is not automatically used to train a model.
 
-## Supabase setup
+## Required Edge Function secrets
+Configure these in Supabase Dashboard → Edge Functions → Secrets:
+- `LLM_BASE_URL`
+- `LLM_API_KEY`
+- `LLM_MODEL`
+- `EMBEDDING_BASE_URL`
+- `EMBEDDING_API_KEY`
+- `EMBEDDING_MODEL` (must return 384-dimensional embeddings)
 
-The NUVEX Supabase project uses the Singapore region.
+Supabase provides `SUPABASE_URL` and `SUPABASE_ANON_KEY` to Edge Functions. Never put model-provider keys or Supabase service-role/secret keys in the mobile/web client or Git repository.
 
-Apply the database migration named `nuvex_initial_data_layer` (already applied to the connected NUVEX project) to create:
-
-- `profiles`
-- `conversations`
-- `messages`
-- `memories`
-- `knowledge_documents`
-- `task_runs`
-
-All user-owned records are protected by RLS. The application must authenticate users with Supabase Auth and use the user's session. Never put a service-role key in a browser/mobile client or commit secrets to this repository.
-
-## Client configuration
-
-Use environment variables or the platform's secure secret manager:
-
-- `SUPABASE_URL`
-- `SUPABASE_PUBLISHABLE_KEY`
-
-Do not commit real credentials. The publishable key is intended for client-side use only when RLS is correctly configured.
-
-## Current status
-
-- [x] Supabase project connected for administration from the development environment.
-- [x] Initial PostgreSQL schema and RLS policies applied.
-- [ ] Authentication screens and session handling.
-- [ ] Chat API / model provider integration.
-- [ ] Memory and knowledge retrieval pipeline.
-- [ ] File upload storage integration.
-- [ ] Automated tests and deployment.
-
-This is a database foundation, not yet a complete running AI application.
+## Current limitation
+The Edge Functions are deployed and active, but model calls are not live until the provider secrets above are configured. The repository does not yet contain the client app/UI. This is a retrieval-augmented AI backend, not a newly trained foundation model.
