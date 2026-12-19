@@ -27,7 +27,7 @@ button,input,textarea{font:inherit}button{cursor:pointer}.hidden{display:none!im
   <div class="side-bottom"><button class="memory-open" id="openMemory">◈　ความจำของ NUVEX</button><div class="user-row">ใช้งานได้ทันที · ไม่ต้องสมัครสมาชิก</div></div>
  </aside>
  <main class="main">
-  <header class="topbar"><button class="iconbtn mobile-menu" id="mobileMenu" aria-label="เปิดเมนู">☰</button><div class="top-title">NUVEX <small id="chatSubtitle">พร้อมสนทนา</small></div><div class="top-actions"><button class="download-btn" id="downloadApp" type="button" disabled aria-disabled="true" title="รอ URL ดาวน์โหลดจากผู้พัฒนา">↓ ดาวน์โหลด <span class="download-state" id="downloadState">รอ URL</span></button><div class="online"><span class="dot"></span> AI Workspace</div></div></header>
+  <header class="topbar"><button class="iconbtn mobile-menu" id="mobileMenu" aria-label="เปิดเมนู">☰</button><div class="top-title">NUVEX <small id="chatSubtitle">พร้อมสนทนา</small></div><div class="top-actions"><button class="download-btn" id="downloadApp" type="button" title="กดเพื่อดูสถานะลิงก์ดาวน์โหลด">↓ ดาวน์โหลด <span class="download-state" id="downloadState">รอ URL</span></button><div class="online"><span class="dot"></span> AI Workspace</div></div></header>
   <div class="chat-scroll" id="chatScroll">
    <section class="welcome" id="welcome"><div class="orb">N.</div><h2>สวัสดีครับ ผมคือ NUVEX</h2><p>เริ่มต้นด้วยการพิมพ์ข้อความ แล้วเรามาคิดและเรียนรู้ไปด้วยกัน</p>
     <div class="suggestions"><button class="suggestion">ช่วยอธิบายแนวคิดนี้ให้เข้าใจทีละขั้นตอน</button><button class="suggestion">ช่วยวิเคราะห์ปัญหาและหาแนวทางแก้ไข</button><button class="suggestion">สอนหลักการเขียนโปรแกรมพร้อมอธิบายตัวแปร</button><button class="suggestion">ช่วยสรุปสิ่งที่เราคุยกันเป็นความจำ</button></div>
@@ -44,11 +44,11 @@ button,input,textarea{font:inherit}button{cursor:pointer}.hidden{display:none!im
  const downloadButton = document.getElementById("downloadApp");
  const downloadState = document.getElementById("downloadState");
  if (DOWNLOAD_URL.trim()) {
-   downloadButton.disabled = false;
-   downloadButton.removeAttribute("aria-disabled");
    downloadButton.title = "ดาวน์โหลดแอป NUVEX";
    downloadState.textContent = "พร้อม";
    downloadButton.addEventListener("click", () => window.open(DOWNLOAD_URL, "_blank", "noopener,noreferrer"));
+ } else {
+   downloadButton.addEventListener("click", () => toast("ปุ่มดาวน์โหลดพร้อมแล้ว แต่ยังรอ URL ดาวน์โหลดจริงจากผู้พัฒนา"));
  }
  const SUPABASE_URL = "https://qzssgbtraddlqndxvjqx.supabase.co";
  const SUPABASE_KEY = "sb_publishable_z2LiZ_GF9I3-_KkAikyxJA_9B-s6mi1";
