@@ -1,0 +1,6 @@
+{
+  "appId": "com.jademanastudio.nuvex",
+  "appName": "NUVEX",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
