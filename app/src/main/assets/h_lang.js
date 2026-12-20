@@ -1,7 +1,25 @@
 /* ---------- ทำความเข้าใจคำถาม (ภาษาไทย/อังกฤษ) ----------
-   หลักการ: แยกคำ → ตัดคำถามทิ้งเหลือ "สิ่งที่ถามถึง" → ดูชนิดคำถาม (ใคร/เมื่อไร/ที่ไหน/กี่)
-   → ขยายความหมายด้วยพจนานุกรมแนวคิด (เช่น "ผู้สร้าง" ≈ ก่อตั้ง/พัฒนา/founder/created)
-   นี่คือการจับความหมายด้วยกฎและพจนานุกรม ไม่ใช่โมเดลภาษาขนาดใหญ่ */
+   ตรวจภาษา + เจตนา + โทน ด้วยกฎในเครื่อง ไม่ใช้เครื่องแปลเพื่อเข้าใจคำถาม */
+function detectLang(text){
+  const s = String(text || "");
+  const th = (s.match(/[\u0E00-\u0E7F]/g) || []).length;
+  const en = (s.match(/[A-Za-z]/g) || []).length;
+  const ja = (s.match(/[\u3040-\u30FF\u4E00-\u9FFF]/g) || []).length;
+  if(th === 0 && en === 0 && ja === 0) return "unknown";
+  if(th > 0 && en > 0 && th >= 3 && en >= 3) return "mixed";
+  if(th >= en && th >= ja) return "th";
+  if(ja > en && ja > th) return "ja";
+  return "en";
+}
+function detectTone(q){
+  const t = String(q || "");
+  if(/(ห่วย|มั่ว|ผิด|ใช้ไม่ได้|โง่|ไม่เข้าใจที่ถาม)/i.test(t)) return "complain";
+  if(/(เก่ง|เจ๋ง|ดีมาก|ขอบคุณ|สุดยอด)/i.test(t)) return "praise";
+  if(/^(ช่วย|หา|ค้น|เขียน|ทำ|สร้าง|อธิบาย|แปล|สรุป)\b/i.test(t) || /ให้หน่อย|ให้ที|ด่วน/.test(t)) return "command";
+  if(/[?？]|ไหม|มั้ย|หรือเปล่า|อะไร|ใคร|ทำไม|อย่างไร|ยังไง|what|who|why|how/i.test(t)) return "ask";
+  if(t.length < 40 && !/[?？]/.test(t)) return "chat";
+  return "ask";
+}
 const QSTOP = new Set(["ใคร","อะไร","ที่ไหน","ไหน","เมื่อไร","เมื่อไหร่","ทำไม","อย่างไร","ยังไง","กี่","เท่าไร","เท่าไหร่","คือ","เป็น","หรือ","ไหม","หน่อย","ช่วย","บอก","อยาก","รู้","ครับ","ค่ะ","คะ","นะ","ได้","มี","ว่า","ของ","ที่","และ","กับ","ใน","จะ","ให้","แต่","คน","ผม","ฉัน","หา","ค้น","ค้นหา","ข้อมูล","เกี่ยวกับ","เรื่อง","the","is","a","an","of","to","and","in","what","who","when","where","why","how","are","was","were","do","does","did","tell","me","about"]);
 const REL = [
  {k:/ผู้?สร้าง|สร้าง|ก่อตั้ง|คิดค้น|ผู้พัฒนา|พัฒนา|เจ้าของ|ใครทำ|founder|creator|created|invented|developer/i,
@@ -22,12 +40,13 @@ const REL = [
 const CATW = new Set(["เกม","โปรแกรม","แอป","แอพ","ภาพยนตร์","หนัง","เว็บ","เว็บไซต์","บริษัท","game","app","company"]);
 function qTokens(q){
   const ws = [];
-  if(segmenter){ for(const s of segmenter.segment(q.toLowerCase())) if(s.isWordLike) ws.push(s.segment); }
-  else (q.toLowerCase().match(/[a-z0-9.]+|[฀-๿]+/g) || []).forEach(w => ws.push(w));
+  if(typeof segmenter !== "undefined" && segmenter){ for(const s of segmenter.segment(q.toLowerCase())) if(s.isWordLike) ws.push(s.segment); }
+  else (q.toLowerCase().match(/[a-z0-9.]+|[\u0E00-\u0E7F]+/g) || []).forEach(w => ws.push(w));
   return ws;
 }
-/* คืน {topic, queries, latin, intent, rel, terms:[{t,w}]} */
 function qParse(q){
+  const lang = detectLang(q);
+  const tone = detectTone(q);
   const toks = qTokens(q), relWords = new Set();
   const rels = REL.filter(r => r.k.test(q));
   rels.forEach(r => { if(r.cat) return; (q.toLowerCase().match(r.k) || []).forEach(m => qTokens(m).forEach(x => relWords.add(x))); });
@@ -42,9 +61,8 @@ function qParse(q){
   const seenT = new Set();
   ent.forEach(t => { if(!seenT.has(t)){ seenT.add(t); terms.push({t, w:2}); } });
   rels.forEach(r => r.add.forEach(t => { const l = t.toLowerCase(); if(!seenT.has(l)){ seenT.add(l); terms.push({t:l, w:0.6}); } }));
-  return {topic:ent.join(" ") || q.trim(), queries:queries.length ? queries : [q.trim()], latin, intent, terms, ent};
+  return {topic:ent.join(" ") || q.trim(), queries:queries.length ? queries : [q.trim()], latin, intent, terms, ent, lang, tone};
 }
-/* ใช้ขยายความหมายตอนค้นความจำ: คืนเฉพาะคำที่เพิ่มจากคำเดิม */
 function expandTerms(ws, q){
   const out = []; REL.forEach(r => { if(r.k.test(q)) r.add.forEach(t => out.push(t.toLowerCase())); });
   return [...new Set(out)];
