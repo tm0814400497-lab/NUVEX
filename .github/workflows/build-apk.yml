@@ -1,0 +1,63 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  release:
+    types: [published, prereleased]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Create Gradle Wrapper
+        run: |
+          gradle wrapper --gradle-version 8.2 || \
+          (curl -sL https://services.gradle.org/distributions/gradle-8.2-bin.zip -o /tmp/gradle.zip && \
+           sudo unzip -q /tmp/gradle.zip -d /opt && \
+           /opt/gradle-8.2/bin/gradle wrapper --gradle-version 8.2)
+
+      - name: Build debug APK
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: List APK
+        run: find app/build/outputs -name "*.apk" -ls
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuvex-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Attach APK to latest Release
+        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          echo "APK=$APK"
+          # Upload to existing v1.0.0 release if present
+          gh release upload v1.0.0 "$APK" --clobber --repo "${{ github.repository }}" || \
+          gh release create v1.0.0 "$APK" --title "NUVEX v1.0.0 — AI มือถือฟรี" --prerelease --notes "APK จาก GitHub Actions" --repo "${{ github.repository }}"
