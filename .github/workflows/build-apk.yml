@@ -23,23 +23,27 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'tools platform-tools platforms;android-34 build-tools;34.0.0'
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Create Gradle Wrapper
         run: |
-          gradle wrapper --gradle-version 8.2 || \
-          (curl -sL https://services.gradle.org/distributions/gradle-8.2-bin.zip -o /tmp/gradle.zip && \
-           sudo unzip -q /tmp/gradle.zip -d /opt && \
-           /opt/gradle-8.2/bin/gradle wrapper --gradle-version 8.2)
+          if command -v gradle >/dev/null 2>&1; then
+            gradle wrapper --gradle-version 8.2
+          else
+            curl -sL https://services.gradle.org/distributions/gradle-8.2-bin.zip -o /tmp/gradle.zip
+            unzip -q /tmp/gradle.zip -d /tmp
+            /tmp/gradle-8.2/bin/gradle wrapper --gradle-version 8.2
+          fi
+          chmod +x ./gradlew
 
       - name: Build debug APK
-        run: |
-          chmod +x ./gradlew
-          ./gradlew assembleDebug --stacktrace
+        run: ./gradlew assembleDebug --stacktrace
 
       - name: List APK
         run: find app/build/outputs -name "*.apk" -ls
@@ -51,13 +55,10 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
-      - name: Attach APK to latest Release
-        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+      - name: Attach APK to Release v1.0.0
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
-          echo "APK=$APK"
-          # Upload to existing v1.0.0 release if present
-          gh release upload v1.0.0 "$APK" --clobber --repo "${{ github.repository }}" || \
-          gh release create v1.0.0 "$APK" --title "NUVEX v1.0.0 — AI มือถือฟรี" --prerelease --notes "APK จาก GitHub Actions" --repo "${{ github.repository }}"
+          echo "Uploading $APK"
+          gh release upload v1.0.0 "$APK" --clobber --repo "${{ github.repository }}"
