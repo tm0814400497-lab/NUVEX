@@ -23,27 +23,35 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: 'tools platform-tools platforms;android-34 build-tools;34.0.0'
+      # Runner already has Android SDK; install only needed packages
+      - name: Install Android SDK packages
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          if [ -z "$SDK" ]; then SDK=$HOME/android-sdk; echo "ANDROID_HOME=$SDK" >> $GITHUB_ENV; fi
+          mkdir -p "$SDK"
+          # Prefer cmdline-tools on runner
+          SM=$(find /usr/local/lib/android/sdk -name sdkmanager 2>/dev/null | head -1)
+          if [ -z "$SM" ]; then SM=$(find "$SDK" -name sdkmanager 2>/dev/null | head -1); fi
+          echo "sdkmanager=$SM"
+          yes | "$SM" --licenses >/dev/null || true
+          "$SM" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Create Gradle Wrapper
         run: |
-          if command -v gradle >/dev/null 2>&1; then
-            gradle wrapper --gradle-version 8.2
-          else
-            curl -sL https://services.gradle.org/distributions/gradle-8.2-bin.zip -o /tmp/gradle.zip
-            unzip -q /tmp/gradle.zip -d /tmp
-            /tmp/gradle-8.2/bin/gradle wrapper --gradle-version 8.2
-          fi
+          curl -sL https://services.gradle.org/distributions/gradle-8.2-bin.zip -o /tmp/gradle.zip
+          unzip -q /tmp/gradle.zip -d /tmp
+          /tmp/gradle-8.2/bin/gradle wrapper --gradle-version 8.2
           chmod +x ./gradlew
 
       - name: Build debug APK
-        run: ./gradlew assembleDebug --stacktrace
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          ./gradlew assembleDebug --stacktrace
 
       - name: List APK
         run: find app/build/outputs -name "*.apk" -ls
