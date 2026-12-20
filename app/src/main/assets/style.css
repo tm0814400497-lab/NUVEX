@@ -1,3 +1,5 @@
+/* splash disabled */
+#splash{display:none!important}
 :root{--bg:#f6f7fd;--s1:#ffffff;--s2:#eef0fb;--line:#dde1f3;--fg:#141833;--mute:#5d6690;--v:#6a3df0;--b:#2f6df0;--grad:linear-gradient(135deg,#7c4dff,#3b82f6);color-scheme:light}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:var(--vh,100%);margin:0;overscroll-behavior:none}

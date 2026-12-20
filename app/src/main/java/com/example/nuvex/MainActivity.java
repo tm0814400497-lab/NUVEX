@@ -177,6 +177,7 @@ public class MainActivity extends Activity {
         public void stop() {
             if (tts != null) {
                 tts.stop();
+                try { tts.speak("", TextToSpeech.QUEUE_FLUSH, null, "nuvex_stop"); } catch (Exception e) {}
             }
         }
     }

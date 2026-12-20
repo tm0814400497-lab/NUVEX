@@ -17,12 +17,28 @@ function renderList(){
 }
 let toastT=0;
 function toast(s){ try{ const t=$("toast"); t.textContent=s; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>{ t.hidden=true; },3500);}catch(e){} }
+function voiceStopAll(){
+  try{ if(window.NuvexNative && NuvexNative.stop) NuvexNative.stop(); }catch(e){}
+  try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
+}
 function speak(t){
+  voiceStopAll();
   t=String(t).replace(/https?:\/\/\S+/g," ").replace(/[•·*#_`|]/g," ").replace(/\s+/g," ").trim();
+  if(!t) return;
   const lang=/[ก-๙]/.test(t)?"th":"en";
-  if(window.NuvexNative){ try{ NuvexNative.speak(t,lang);}catch(e){} return; }
+  if(window.NuvexNative){
+    try{
+      if(NuvexNative.setPitch) NuvexNative.setPitch(1);
+      if(NuvexNative.setRate) NuvexNative.setRate(1);
+      NuvexNative.speak(t, lang);
+    }catch(e){}
+    return;
+  }
   if(!window.speechSynthesis) return;
-  speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang=lang==="th"?"th-TH":"en-US"; speechSynthesis.speak(u);
+  const u=new SpeechSynthesisUtterance(t);
+  u.lang=lang==="th"?"th-TH":"en-US";
+  u.rate=1; u.pitch=1; u.volume=1;
+  speechSynthesis.speak(u);
 }
 function copyText(t){ if(navigator.clipboard) navigator.clipboard.writeText(t).then(()=>toast("คัดลอกแล้ว")); }
 function el(tag,cls,txt){ const e=document.createElement(tag); if(cls) e.className=cls; if(txt!==undefined) e.textContent=txt; return e; }
@@ -33,6 +49,7 @@ function renderMsg(m){
   if(m.src) b.append(el("small","", "ที่มา: "+m.src));
   const a=el("div","act");
   const sp=el("button"); sp.innerHTML=ico("speak"); sp.onclick=()=>speak(m.text); a.append(sp);
+  const st=el("button"); st.innerHTML=ico("stop"); st.setAttribute("aria-label","หยุดเสียง"); st.onclick=()=>voiceStopAll(); a.append(st);
   const cp=el("button"); cp.innerHTML=ico("copy"); cp.onclick=()=>copyText(m.text); a.append(cp);
   b.append(a); $("msgs").append(b);
 }
