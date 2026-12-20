@@ -13,11 +13,11 @@
 
 | ช่องทาง | ลิงก์ |
 |---------|------|
-| **APK ติดตั้งทันที** | [Releases — app-debug.apk](https://github.com/tm0814400497-lab/NUVEX/releases/tag/v1.0.0) |
+| **APK ติดตั้งทันที** | [Releases — NUVEX.apk](https://github.com/tm0814400497-lab/NUVEX/releases/tag/v1.0.0) |
 | ซอร์สโค้ด | [Clone repo](https://github.com/tm0814400497-lab/NUVEX) |
 
 **ติดตั้งบน Android**
-1. ดาวน์โหลด `app-debug.apk`
+1. ดาวน์โหลด `NUVEX.apk`
 2. เปิดไฟล์บนมือถือ
 3. อนุญาต “ติดตั้งจากแหล่งที่ไม่รู้จัก” ถ้าเครื่องถาม
 

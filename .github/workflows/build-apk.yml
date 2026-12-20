@@ -59,14 +59,14 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: nuvex-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: NUVEX-apk
+          path: app/build/outputs/apk/**/NUVEX.apk
           if-no-files-found: error
 
       - name: Attach APK to Release v1.0.0
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          APK=$(ls app/build/outputs/apk/**/NUVEX.apk | head -1)
           echo "Uploading $APK"
           gh release upload v1.0.0 "$APK" --clobber --repo "${{ github.repository }}"
