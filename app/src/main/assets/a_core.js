@@ -8,7 +8,7 @@ const PRESETS = {
   large:  {d:384, L:8, H:8, T:192, batch:4, name:"large 14 ล้าน (ช้ามาก เครื่องต้องแรง)"},
   xl:     {d:512, L:10, H:8, T:256, batch:2, name:"xl 31 ล้าน (ทดลอง แอปอาจเด้ง)"}
 };
-const MAX_CHARS = 6000000, BATCH = 8, STEPS_PER_PAGE = 25;
+const MAX_CHARS = 30000000, BATCH = 8, STEPS_PER_PAGE = 25; /* ~30MB ข้อความในความจำ */
 let cfg = null, P = null, vars = [], opt = null, stopFlag = false, step = 0, learning = false, building = false;
 let docs = [], data = new Uint8Array(0), seen = new Set(), hashes = new Set(), queue = [], fresh = [], fails = {}, lossHist = [], accHist = [], index = null, chats = [], active = null, lastKey = 0;
 
@@ -52,6 +52,6 @@ function addDoc(doc){
   rebuildData(); return true;
 }
 async function saveAll(){
-  await kvSet("corpus", {docs, seen:[...seen].slice(-5000)});
+  await kvSet("corpus", {docs, seen:[...seen].slice(-50000)});
   if(P) await kvSet("w_" + $("size").value, {step, w:vars.map(v => v.dataSync().slice().buffer)});
 }

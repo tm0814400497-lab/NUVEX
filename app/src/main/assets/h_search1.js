@@ -124,7 +124,7 @@ async function searchAll(q,onProg){
   }
   let added=0;
   ((th&&th.pages)||[]).concat((en&&en.pages)||[]).forEach(p=>{ if(p.text&&p.text.length>120&&typeof addDoc==="function"&&addDoc({t:p.title,h:"wikipedia.org",s:p.text})) added++; });
-  if(added){ think.push("เก็บเข้าความจำ "+added+" บทความ"); try{ kvSet("corpus",{docs,seen:[...seen].slice(-5000)});}catch(e){} }
+  if(added){ think.push("เก็บเข้าความจำ "+added+" บทความ"); try{ kvSet("corpus",{docs,seen:[...seen].slice(-50000)});}catch(e){} }
 
   const ms=Math.round(performance.now()-t0);
   think.push("ค้นหมวด "+bucket+" ใช้เวลา "+(ms/1000).toFixed(1)+" วิ ได้ "+all.length+" ผล");
