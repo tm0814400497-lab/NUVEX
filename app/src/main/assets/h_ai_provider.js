@@ -64,6 +64,21 @@
       {type:"image_url",image_url:{url:imageData}}
     ]}]);
   }
+  const providerPresets={
+    openai:{endpoint:"https://api.openai.com/v1",model:"gpt-4o-mini"},
+    gemini:{endpoint:"https://generativelanguage.googleapis.com/v1beta/openai",model:"gemini-2.5-flash"},
+    openrouter:{endpoint:"https://openrouter.ai/api/v1",model:""},
+    groq:{endpoint:"https://api.groq.com/openai/v1",model:""},
+    deepseek:{endpoint:"https://api.deepseek.com/v1",model:""},
+    custom:{endpoint:"",model:""}
+  };
+  function selectProvider(){
+    const sel=$("aiProvider"); if(!sel)return;
+    const preset=providerPresets[sel.value]||providerPresets.custom;
+    const e=$("aiEndpoint"),m=$("aiModel");
+    if(e&&preset.endpoint)e.value=preset.endpoint;
+    if(m&&preset.model)m.value=preset.model;
+  }
   function connect(){
     const e=$("aiEndpoint"),m=$("aiModel"),k=$("aiKey");
     if(e)endpoint=e.value.trim();
@@ -102,6 +117,7 @@
   function init(){
     const e=$("aiEndpoint"),m=$("aiModel");
     if(e)e.value=endpoint;if(m)m.value=modelName;
+    const sel=$("aiProvider"); if(sel){sel.onchange=selectProvider;}
     const c=$("aiConnect"),d=$("aiDisconnect");
     if(c)c.onclick=connect;if(d)d.onclick=disconnect;
     const ib=$("imgbtn"),fi=$("imgfile");
