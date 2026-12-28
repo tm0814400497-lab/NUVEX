@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.content.ClipboardManager;
 import android.content.ClipData;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.graphics.Color;
 import android.view.Gravity;
@@ -16,6 +17,10 @@ import java.util.Collections;
 
 public class MainActivity extends Activity {
     private static final String JAVA_LAUNCHER_URL = "https://github.com/MojoLauncher/MojoLauncher/releases";
+    private static final String[] LAUNCHER_PACKAGES = {
+        "git.artdeell.mjlaunch",
+        "git.artdeell.mjlaunch.debug"
+    };
     private McpServer server;
     private TextView state, address, secret, launcherState;
     private String token = "";
@@ -50,21 +55,21 @@ public class MainActivity extends Activity {
         subtitle.setPadding(0, 5, 0, 14);
         root.addView(subtitle);
 
-        heading(root, "01  JAVA EDITION SETUP");
-        launcherState = addLine(root, "Launcher setup: not checked");
+        heading(root, "01  MINECRAFT JAVA");
+        launcherState = addLine(root, "Launcher: checking installation…");
+        refreshLauncherStatus();
         TextView setupInfo = addLine(root,
-            "Minecraft Java runs through a compatible Android Java launcher. The launcher downloads the required game files after the player signs in with an account that owns the game. Game files are not bundled in this APK.");
+            "NUVEX opens the installed MJLauncher. Sign in with an account that owns Minecraft, then choose or install your game version inside the launcher. Minecraft files are not bundled in this APK.");
         setupInfo.setTextSize(12);
-        Button launcher = button(root, "OPEN ANDROID JAVA LAUNCHER PROJECT");
-        launcher.setOnClickListener(v -> {
-            launcherState.setText("Launcher setup: opening project releases");
-            openUrl(JAVA_LAUNCHER_URL);
-        });
+        Button play = button(root, "PLAY  •  OPEN MINECRAFT LAUNCHER");
+        play.setOnClickListener(v -> launchJavaLauncher());
+        Button download = button(root, "INSTALL / UPDATE JAVA LAUNCHER");
+        download.setOnClickListener(v -> openUrl(JAVA_LAUNCHER_URL));
 
         heading(root, "02  NUVEX FABRIC BRIDGE");
         addLine(root, "Target profile: Minecraft Java 1.21.1 • Fabric • Java 21");
         TextView fabricInfo = addLine(root,
-            "Install the separately built NUVEX Fabric Bridge JAR into the active launcher's profile mods folder.");
+            "The NUVEX Fabric Bridge must be installed in the selected launcher's game profile before AI control can connect.");
         fabricInfo.setTextSize(12);
         Button fabric = button(root, "OPEN FABRIC MOD BUILD STATUS");
         fabric.setOnClickListener(v -> openUrl("https://github.com/tm0814400497-lab/NUVEX/actions/workflows/build-nuvex-craft-fabric.yml"));
@@ -84,10 +89,49 @@ public class MainActivity extends Activity {
         root.addView(actions);
 
         TextView note = addLine(root,
-            "BUILD STATUS: The companion and setup handoff are implemented. This APK does not yet embed a Java game runtime, download Minecraft itself, or automatically install Fabric into another launcher's private game folder. On-device AI gameplay still requires launcher integration and real-device bridge testing.");
+            "INTEGRATION STATUS: NUVEX can hand off to an installed MJLauncher. It does not yet start a selected Minecraft profile automatically, install the Fabric mod into the launcher's private game directory, or verify the screenshot/AI control loop on-device.");
         note.setTextColor(Color.rgb(255, 205, 125));
         note.setTextSize(12);
         setContentView(scroll);
+    }
+
+    private void refreshLauncherStatus() {
+        String installed = findInstalledLauncherPackage();
+        if (installed == null) {
+            launcherState.setText("Launcher: not detected — install MJLauncher first");
+        } else {
+            launcherState.setText("Launcher: installed (" + installed + ")");
+        }
+    }
+
+    private String findInstalledLauncherPackage() {
+        PackageManager pm = getPackageManager();
+        for (String packageName : LAUNCHER_PACKAGES) {
+            try {
+                if (pm.getLaunchIntentForPackage(packageName) != null) return packageName;
+            } catch (Exception ignored) {}
+        }
+        return null;
+    }
+
+    private void launchJavaLauncher() {
+        String packageName = findInstalledLauncherPackage();
+        if (packageName == null) {
+            launcherState.setText("Launcher: not installed — opening install page");
+            Toast.makeText(this, "MJLauncher was not detected. Install it, then return here.", Toast.LENGTH_LONG).show();
+            openUrl(JAVA_LAUNCHER_URL);
+            return;
+        }
+        try {
+            Intent launch = getPackageManager().getLaunchIntentForPackage(packageName);
+            if (launch == null) throw new IllegalStateException("Launcher activity is unavailable");
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(launch);
+            launcherState.setText("Launcher: opened (" + packageName + ")");
+        } catch (Exception e) {
+            launcherState.setText("Launcher: could not open");
+            Toast.makeText(this, "Unable to open MJLauncher: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
     }
 
     private TextView heading(LinearLayout root, String value) {
@@ -167,6 +211,11 @@ public class MainActivity extends Activity {
                     if (!a.isLoopbackAddress() && a instanceof Inet4Address) return a.getHostAddress();
         } catch (Exception ignored) {}
         return "127.0.0.1";
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (launcherState != null) refreshLauncherStatus();
     }
 
     @Override protected void onDestroy() { stopServer(); super.onDestroy(); }
