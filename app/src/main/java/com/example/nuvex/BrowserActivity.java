@@ -34,6 +34,8 @@ import android.util.Base64;
  */
 public class BrowserActivity extends Activity {
     private WebView browser;
+    private FrameLayout browserFrame;
+    private TextView browserLockOverlay;
     private EditText address, prompt, apiKey, model;
     private TextView status, transcript;
     private Spinner provider;
@@ -92,6 +94,14 @@ public class BrowserActivity extends Activity {
             }
         });
         browserPane.addView(browser,new LinearLayout.LayoutParams(-1,0,1));
+        browserFrame=new FrameLayout(this);
+        browserFrame.addView(browserPane,new FrameLayout.LayoutParams(-1,-1));
+        browserLockOverlay=new TextView(this);
+        browserLockOverlay.setText("NUVEX AI กำลังควบคุมเว็บไซต์\\nกรุณารอสักครู่…");
+        browserLockOverlay.setTextColor(Color.WHITE); browserLockOverlay.setTextSize(16); browserLockOverlay.setGravity(Gravity.CENTER);
+        browserLockOverlay.setTypeface(null,1); browserLockOverlay.setBackgroundColor(0xCC172033);
+        browserLockOverlay.setVisibility(View.GONE); browserLockOverlay.setClickable(true); browserLockOverlay.setFocusable(true);
+        browserFrame.addView(browserLockOverlay,new FrameLayout.LayoutParams(-1,-1));
         go.setOnClickListener(v->loadAddress()); address.setOnEditorActionListener((v,a,e)->{loadAddress();return true;});
         back.setOnClickListener(v->{if(browser.canGoBack())browser.goBack();});
         forward.setOnClickListener(v->{if(browser.canGoForward())browser.goForward();});
@@ -114,13 +124,28 @@ public class BrowserActivity extends Activity {
 
         boolean landscape=isLandscape();
         if(landscape){
-            root.addView(browserPane,new LinearLayout.LayoutParams(0,-1,0.62f));
+            root.addView(browserFrame,new LinearLayout.LayoutParams(0,-1,0.62f));
             root.addView(aiPane,new LinearLayout.LayoutParams(0,-1,0.38f));
         }else{
-            root.addView(browserPane,new LinearLayout.LayoutParams(-1,0,0.60f));
+            root.addView(browserFrame,new LinearLayout.LayoutParams(-1,0,0.60f));
             root.addView(aiPane,new LinearLayout.LayoutParams(-1,0,0.40f));
         }
         setContentView(root);
+    }
+
+    private void setBrowserLocked(boolean locked){
+        if(android.os.Looper.myLooper()==android.os.Looper.getMainLooper()){
+            applyBrowserLock(locked); return;
+        }
+        java.util.concurrent.CountDownLatch latch=new java.util.concurrent.CountDownLatch(1);
+        runOnUiThread(()->{try{applyBrowserLock(locked);}finally{latch.countDown();}});
+        try{latch.await(3,java.util.concurrent.TimeUnit.SECONDS);}catch(InterruptedException e){Thread.currentThread().interrupt();}
+    }
+    private void applyBrowserLock(boolean locked){
+        if(browserLockOverlay==null)return;
+        browserLockOverlay.setVisibility(locked?View.VISIBLE:View.GONE);
+        browserLockOverlay.setText(locked?"NUVEX AI กำลังควบคุมเว็บไซต์\\nกรุณารอสักครู่…":"");
+        if(status!=null)status.setText(locked?"AI กำลังทำงาน · เว็บไซต์ถูกล็อก":"พร้อมให้คุณควบคุมเว็บไซต์");
     }
     private boolean isLandscape(){ return getResources().getConfiguration().orientation==2; }
     private void addMessage(String who,String text){
@@ -175,8 +200,8 @@ public class BrowserActivity extends Activity {
                     answer=action.optString("message","ดำเนินการบนเว็บไซต์แล้ว")+"\n"+result;
                 }
                 final String out=answer;
-                runOnUiThread(()->{addMessage("NUVEX",out);busy=false;});
-            }catch(Exception e){final String err=e.getMessage()==null?"เชื่อมต่อ AI ไม่สำเร็จ":e.getMessage();runOnUiThread(()->{addMessage("ระบบ",err);busy=false;});}
+                runOnUiThread(()->{addMessage("NUVEX",out);busy=false;setBrowserLocked(false);});
+            }catch(Exception e){final String err=e.getMessage()==null?"เชื่อมต่อ AI ไม่สำเร็จ":e.getMessage();runOnUiThread(()->{addMessage("ระบบ",err);busy=false;setBrowserLocked(false);});}
         });
     }
     private String readPageText() throws Exception {
@@ -233,8 +258,8 @@ public class BrowserActivity extends Activity {
                 ByteArrayOutputStream out=new ByteArrayOutputStream();shot[0].compress(Bitmap.CompressFormat.JPEG,55,out);shot[0].recycle();
                 String data="data:image/jpeg;base64,"+Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP);
                 String answer=askModel("วิเคราะห์ภาพหน้าเว็บไซต์นี้ บอกว่ามีอะไรและผู้ใช้ควรทำอย่างไร",readPageText(),data);
-                runOnUiThread(()->{addMessage("NUVEX",answer);busy=false;});
-            }catch(Exception e){runOnUiThread(()->{addMessage("ระบบ",e.getMessage());busy=false;});}
+                runOnUiThread(()->{addMessage("NUVEX",answer);busy=false;setBrowserLocked(false);});
+            }catch(Exception e){runOnUiThread(()->{addMessage("ระบบ",e.getMessage());busy=false;setBrowserLocked(false);});}
         });
     }
 
@@ -279,7 +304,7 @@ public class BrowserActivity extends Activity {
     private JSONObject mcpText(String text)throws Exception{
         return new JSONObject().put("content",new JSONArray().put(new JSONObject().put("type","text").put("text",text)));
     }
-    private JSONObject handleMcpTool(String name,JSONObject args)throws Exception{
+    private JSONObject handleMcpTool(String name,JSONObject args)throws Exception{\n        setBrowserLocked(true);\n        try{return handleMcpToolUnlocked(name,args);}finally{setBrowserLocked(false);}\n    }\n    private JSONObject handleMcpToolUnlocked(String name,JSONObject args)throws Exception{
         if("browser_read_page".equals(name)){
             return mcpText("URL: "+browser.getUrl()+"\n\n"+readPageText());
         }
