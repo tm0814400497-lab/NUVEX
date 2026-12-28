@@ -87,10 +87,10 @@ public class BrowserActivity extends Activity {
     private void captureForPage(){
         try{
             int w=browser.getWidth(),h=browser.getHeight(); if(w<1||h<1)return;
-            int outW=Math.min(900,w), outH=Math.max(1,(int)(h*(outW/(float)w)));
+            int outW=Math.min(640,w), outH=Math.max(1,(int)(h*(outW/(float)w)));
             Bitmap bmp=Bitmap.createBitmap(outW,outH,Bitmap.Config.RGB_565);
             Canvas c=new Canvas(bmp); c.scale(outW/(float)w,outH/(float)h); browser.draw(c);
-            ByteArrayOutputStream out=new ByteArrayOutputStream(); bmp.compress(Bitmap.CompressFormat.JPEG,55,out); bmp.recycle();
+            ByteArrayOutputStream out=new ByteArrayOutputStream(); bmp.compress(Bitmap.CompressFormat.JPEG,42,out); bmp.recycle();
             String data="data:image/jpeg;base64,"+Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP);
             String js="if(window.onNuvexBrowserCapture)window.onNuvexBrowserCapture("+org.json.JSONObject.quote(data)+")";
             browser.evaluateJavascript(js,null);
