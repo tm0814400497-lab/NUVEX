@@ -18,8 +18,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.ByteBuffer;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
+import org.lwjgl.stb.STBImageWrite;
+import org.lwjgl.system.MemoryUtil;
 import java.util.Base64;
 import javax.imageio.ImageIO;
 import org.lwjgl.opengl.GL11;
@@ -117,13 +117,13 @@ public final class NuvexCraftClient implements ClientModInitializer {
     }
 
 
-    /** Capture the current game framebuffer on the Minecraft client thread and upload a JPEG. */
+    /** Capture the current game framebuffer and encode it with LWJGL STB (no java.awt/ImageIO). */
     private static void captureAndUpload(MinecraftClient client) {
         try {
             var framebuffer = client.getFramebuffer();
             int width = framebuffer.textureWidth;
             int height = framebuffer.textureHeight;
-            if (width <= 0 || height <= 0) return;
+            if (width <= 0 || height <= 0 || (long) width * height > 8_000_000L) return;
 
             framebuffer.beginRead();
             ByteBuffer pixels = ByteBuffer.allocateDirect(width * height * 4);
@@ -135,38 +135,26 @@ public final class NuvexCraftClient implements ClientModInitializer {
                 GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, oldAlignment);
                 framebuffer.endRead();
             }
-            pixels.rewind();
+            pixels.position(0);
+            pixels.limit(width * height * 4);
 
-            int scale = Math.max(1, (int)Math.ceil(Math.max(width / 960.0, height / 540.0)));
-            int outWidth = Math.max(1, width / scale);
-            int outHeight = Math.max(1, height / scale);
-            BufferedImage raw = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-            for (int y = 0; y < height; y++) {
-                for (int x = 0; x < width; x++) {
-                    int i = (y * width + x) * 4;
-                    int red = pixels.get(i) & 0xff;
-                    int green = pixels.get(i + 1) & 0xff;
-                    int blue = pixels.get(i + 2) & 0xff;
-                    raw.setRGB(x, height - 1 - y, (red << 16) | (green << 8) | blue);
-                }
+            // OpenGL pixels are bottom-up; STB flips rows while writing the JPEG.
+            STBImageWrite.stbi_flip_vertically_on_write(true);
+            ByteBuffer jpeg = STBImageWrite.stbi_write_jpg_to_memory(pixels, width, height, 4, 82);
+            if (jpeg == null) return;
+            byte[] jpg;
+            try {
+                jpg = new byte[jpeg.remaining()];
+                jpeg.get(jpg);
+            } finally {
+                MemoryUtil.memFree(jpeg);
             }
-            BufferedImage output = raw;
-            if (outWidth != width || outHeight != height) {
-                output = new BufferedImage(outWidth, outHeight, BufferedImage.TYPE_INT_RGB);
-                var graphics = output.createGraphics();
-                graphics.drawImage(raw, 0, 0, outWidth, outHeight, null);
-                graphics.dispose();
-                raw.flush();
-            }
-            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-            ImageIO.write(output, "jpg", bytes);
-            output.flush();
 
             JsonObject payload = new JsonObject();
             payload.addProperty("mimeType", "image/jpeg");
-            payload.addProperty("width", outWidth);
-            payload.addProperty("height", outHeight);
-            payload.addProperty("data", Base64.getEncoder().encodeToString(bytes.toByteArray()));
+            payload.addProperty("width", width);
+            payload.addProperty("height", height);
+            payload.addProperty("data", Base64.getEncoder().encodeToString(jpg));
             IO.execute(() -> {
                 try { request("POST", "/bridge/screenshot", payload); }
                 catch (Exception ignored) { }
