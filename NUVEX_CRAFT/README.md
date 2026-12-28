@@ -1,15 +1,24 @@
 # NUVEX CRAFT
 
-Android companion app and Minecraft Java client bridge prototype.
+Android companion app and Fabric client bridge for Minecraft Java Edition 1.21.1.
 
 ## Modules
-- android-app: Android Java app with an embedded authenticated MCP HTTP endpoint and connection screen.
-- fabric-bridge: Fabric client mod source intended to connect game actions/state to the companion app.
+- `android-app`: Android companion UI and authenticated HTTP MCP endpoint.
+- `fabric-bridge`: Fabric client mod that publishes player state and polls queued commands.
 
-This repository does not include Minecraft game assets, binaries, or Mojang source code. Users must supply a legally obtained Minecraft Java installation and comply with the relevant launcher/mod licenses.
+Minecraft game files and Mojang source/assets are not included. Use a legitimate Minecraft Java installation and a compatible Android launcher that supports Fabric and Java 21.
 
-## Build APK
-Pushes to this branch trigger GitHub Actions. The workflow builds `android-app/app/build/outputs/apk/debug/app-debug.apk` and uploads it as an artifact.
+## Build outputs
+- Android APK: GitHub Actions workflow `Build NUVEX CRAFT APK`.
+- Fabric mod JAR: GitHub Actions workflow `Build NUVEX CRAFT Fabric Mod`.
 
-## Current implementation status
-The Android companion app and MCP endpoint are a starter implementation. Game control is not considered complete until the Fabric bridge transport and in-game actions are implemented and tested on a real Android device.
+## Bridge connection
+The Fabric mod defaults to `http://127.0.0.1:8765` and reads the access token from JVM property `nuvex.token`. Start the Android MCP server, copy its token, and pass:
+`-Dnuvex.endpoint=http://127.0.0.1:8765 -Dnuvex.token=YOUR_TOKEN`
+
+The app exposes MCP at `/mcp`, and authenticated mod transport at `/bridge/state` and `/bridge/poll`. Both use the same bearer token. The default loopback configuration assumes the Android companion app and Minecraft Java process run on the same device.
+
+## Current implementation
+Implemented: player state heartbeat, bridge online detection, queued movement, camera look, targeted block break request, and selected-item block placement request.
+
+Not implemented yet: screenshot transfer, autonomous navigation/pathfinding, inventory inspection/control, robust command acknowledgements, full MCP Streamable HTTP/SSE interoperability, and device-level runtime testing. Block interactions remain subject to the active Minecraft server's permissions and game rules.
