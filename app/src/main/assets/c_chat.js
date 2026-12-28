@@ -98,6 +98,8 @@ async function bootChat(){
       $("text").value=""; push({role:"u", text:q});
       busy=true; try{ $("send").disabled=true; }catch(e){}
       try{
+        const browserCommand=window.nuvexHandleBrowserCommand?window.nuvexHandleBrowserCommand(q):null;
+        if(browserCommand){push({role:"b",text:browserCommand});return;}
         const r=await reply(q);
         push({role:"b", text:r.text, src:r.src, srcs:r.srcs, chips:r.chips});
       }catch(e){ push({role:"b", text:"เกิดข้อผิดพลาด: "+(e.message||e)}); }
