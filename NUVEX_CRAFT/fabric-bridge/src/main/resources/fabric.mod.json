@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "nuvex_craft",
+  "version": "${version}",
+  "name": "NUVEX CRAFT Bridge",
+  "description": "Connects a Minecraft Java client to the NUVEX CRAFT Android companion MCP server.",
+  "environment": "client",
+  "entrypoints": { "client": ["com.nuvex.craft.fabric.NuvexCraftClient"] },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
