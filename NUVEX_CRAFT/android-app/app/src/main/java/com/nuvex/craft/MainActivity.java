@@ -24,20 +24,20 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(Color.rgb(14, 20, 30));
 
         TextView title = new TextView(this);
-        title.setText("NUVEX CRAFT");
+        title.setText("NUVEX CRAFT AI");
         title.setTextColor(Color.WHITE);
         title.setTextSize(28);
         title.setGravity(Gravity.CENTER);
         root.addView(title);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("ANDROID GAME COMPANION  •  MCP");
+        subtitle.setText("MINECRAFT  •  MCP  •  AI CONTROL");
         subtitle.setTextColor(Color.LTGRAY);
         subtitle.setGravity(Gravity.CENTER);
         subtitle.setPadding(0, 8, 0, 28);
         root.addView(subtitle);
 
-        state = addLine(root, "SERVER  •  STOPPED");
+        state = addLine(root, "MCP SERVER  •  STOPPED");
         address = addLine(root, "ENDPOINT  •  —");
         secret = addLine(root, "ACCESS TOKEN  •  —");
 
@@ -49,7 +49,7 @@ public class MainActivity extends Activity {
         copy.setOnClickListener(v -> copyConnection());
 
         TextView help = new TextView(this);
-        help.setText("\nConnect the Fabric bridge mod to the game. The MCP endpoint is available only on your local Wi-Fi network in this prototype.");
+        help.setText("\nConnect the NUVEX Fabric bridge mod to Minecraft Java. The MCP endpoint is available on your local network in this prototype.");
         help.setTextColor(Color.LTGRAY);
         help.setTextSize(13);
         root.addView(help);
@@ -72,17 +72,17 @@ public class MainActivity extends Activity {
             token = java.util.UUID.randomUUID().toString().replace("-", "");
             server = new McpServer(8765, token);
             server.start();
-            state.setText("SERVER  •  RUNNING");
+            state.setText("MCP SERVER  •  RUNNING");
             address.setText("ENDPOINT  •  http://" + localIp() + ":8765/mcp");
             secret.setText("ACCESS TOKEN  •  " + token);
         } catch (Exception e) {
-            state.setText("SERVER  •  ERROR: " + e.getMessage());
+            state.setText("MCP SERVER  •  ERROR: " + e.getMessage());
         }
     }
 
     private void stopServer() {
         if (server != null) { server.stop(); server = null; }
-        if (state != null) state.setText("SERVER  •  STOPPED");
+        if (state != null) state.setText("MCP SERVER  •  STOPPED");
         if (address != null) address.setText("ENDPOINT  •  —");
         if (secret != null) secret.setText("ACCESS TOKEN  •  —");
         token = "";
@@ -96,7 +96,7 @@ public class MainActivity extends Activity {
         String data = address.getText().toString().replace("ENDPOINT  •  ", "") +
             "\nTransport: HTTP JSON-RPC prototype\nAuthorization: Bearer " + token;
         ClipboardManager cm = (ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
-        cm.setPrimaryClip(ClipData.newPlainText("NUVEX CRAFT MCP", data));
+        cm.setPrimaryClip(ClipData.newPlainText("NUVEX CRAFT AI MCP", data));
         Toast.makeText(this, "Connection details copied", Toast.LENGTH_SHORT).show();
     }
 
