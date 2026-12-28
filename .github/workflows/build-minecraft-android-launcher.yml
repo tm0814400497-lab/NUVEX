@@ -1,0 +1,55 @@
+name: Build Minecraft Java Android Launcher
+
+on:
+  push:
+    branches: ["feature/nuvex-craft-mcp"]
+    paths:
+      - ".github/workflows/build-minecraft-android-launcher.yml"
+      - "NUVEX_CRAFT/launcher-integration/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-launcher:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout NUVEX CRAFT
+        uses: actions/checkout@v4
+
+      - name: Checkout MojoLauncher source
+        uses: actions/checkout@v4
+        with:
+          repository: MojoLauncher/MojoLauncher
+          ref: v3_openjdk
+          path: third_party/MojoLauncher
+          submodules: true
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.5"
+
+      - name: Build Minecraft Java Android launcher
+        run: |
+          set -euo pipefail
+          gradle -p third_party/MojoLauncher :app_mojo:assembleFullDebug --no-daemon
+          mkdir -p out
+          cp third_party/MojoLauncher/app_mojo/build/outputs/apk/full/debug/app_mojo-full-debug.apk out/NUVEX-Minecraft-Java-Launcher-debug.apk
+          test -s out/NUVEX-Minecraft-Java-Launcher-debug.apk
+          ls -lh out/NUVEX-Minecraft-Java-Launcher-debug.apk
+
+      - name: Upload launcher APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuvex-minecraft-java-launcher-debug
+          path: out/NUVEX-Minecraft-Java-Launcher-debug.apk
+          if-no-files-found: error
+          retention-days: 30
