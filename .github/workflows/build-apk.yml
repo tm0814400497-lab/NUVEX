@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feature/nuvex-browser-ai"]
   workflow_dispatch:
   release:
     types: [published, prereleased]
@@ -63,10 +63,3 @@ jobs:
           path: app/build/outputs/apk/**/NUVEX.apk
           if-no-files-found: error
 
-      - name: Attach APK to Release v1.0.0
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          APK=$(ls app/build/outputs/apk/**/NUVEX.apk | head -1)
-          echo "Uploading $APK"
-          gh release upload v1.0.0 "$APK" --clobber --repo "${{ github.repository }}"
