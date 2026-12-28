@@ -94,8 +94,11 @@ public class BrowserActivity extends Activity {
             String data="data:image/jpeg;base64,"+Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP);
             String js="if(window.onNuvexBrowserCapture)window.onNuvexBrowserCapture("+org.json.JSONObject.quote(data)+")";
             browser.evaluateJavascript(js,null);
-            status.setText("จับภาพหน้าเว็บแล้ว · ยังไม่ได้ส่งให้โมเดล Vision เพราะยังไม่ได้ตั้งค่าผู้ให้บริการ");
-            Toast.makeText(this,"จับภาพหน้าเว็บแล้ว",Toast.LENGTH_SHORT).show();
+            android.content.Intent result = new android.content.Intent();
+            result.putExtra("nuvex_browser_capture", data);
+            setResult(RESULT_OK, result);
+            status.setText("ส่งภาพหน้าจอกลับไปยัง NUVEX เพื่อวิเคราะห์");
+            finish();
         }catch(Exception e){status.setText("จับภาพไม่สำเร็จ: "+e.getMessage());}
     }
     @Override public void onBackPressed(){if(browser!=null&&browser.canGoBack())browser.goBack();else super.onBackPressed();}
