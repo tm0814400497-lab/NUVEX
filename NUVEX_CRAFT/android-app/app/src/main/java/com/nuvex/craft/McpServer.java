@@ -30,6 +30,20 @@ public class McpServer extends NanoHTTPD {
                 GameBridge.updateState(new JSONObject(body.getOrDefault("postData", "{}")));
                 return json(new JSONObject().put("ok", true));
             }
+            if ("/bridge/screenshot".equals(session.getUri())) {
+                if (session.getMethod() != Method.POST)
+                    return newFixedLengthResponse(Response.Status.METHOD_NOT_ALLOWED, "application/json", "{}");
+                Map<String,String> body = new HashMap<>();
+                session.parseBody(body);
+                JSONObject screenshot = new JSONObject(body.getOrDefault("postData", "{}"));
+                String data = screenshot.optString("data", "");
+                if (data.isEmpty() || data.length() > 2_500_000)
+                    return newFixedLengthResponse(Response.Status.BAD_REQUEST, "application/json", "{\"error\":\"invalid screenshot payload\"}");
+                if (!"image/jpeg".equals(screenshot.optString("mimeType")))
+                    return newFixedLengthResponse(Response.Status.BAD_REQUEST, "application/json", "{\"error\":\"unsupported image type\"}");
+                GameBridge.updateScreenshot(screenshot);
+                return json(new JSONObject().put("ok", true));
+            }
             if (!"/mcp".equals(session.getUri()))
                 return newFixedLengthResponse(Response.Status.NOT_FOUND, "text/plain", "Not found");
             if (session.getMethod() != Method.POST)
@@ -45,7 +59,7 @@ public class McpServer extends NanoHTTPD {
             if ("initialize".equals(method)) {
                 result.put("protocolVersion", "2024-11-05");
                 result.put("capabilities", new JSONObject().put("tools", new JSONObject()));
-                result.put("serverInfo", new JSONObject().put("name", "nuvex-craft").put("version", "0.2.0"));
+                result.put("serverInfo", new JSONObject().put("name", "nuvex-craft").put("version", "0.3.0"));
             } else if ("notifications/initialized".equals(method)) {
                 return newFixedLengthResponse(Response.Status.ACCEPTED, "application/json", "");
             } else if ("ping".equals(method)) {
@@ -53,7 +67,7 @@ public class McpServer extends NanoHTTPD {
             } else if ("tools/list".equals(method)) {
                 JSONArray tools = new JSONArray();
                 tools.put(tool("game_status", "Read the latest Minecraft player state and bridge connection.", new JSONObject()));
-                tools.put(tool("get_screen", "Screenshot support is not implemented yet.", new JSONObject()));
+                tools.put(tool("get_screen", "Capture the current Minecraft client frame and return it as an MCP image.", new JSONObject()));
                 tools.put(tool("move_player", "Move the player for a short duration.", props("direction", "string", "seconds", "number")));
                 tools.put(tool("look", "Set player camera yaw and pitch.", props("yaw", "number", "pitch", "number")));
                 tools.put(tool("break_block", "Break the currently targeted block.", new JSONObject()));
