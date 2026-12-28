@@ -69,6 +69,12 @@ async function reply(q){
   if(/^(สวัสดี|หวัดดี|ดีจ้า|ดีครับ|ดีค่ะ|hi|hello|hey)[\s!.ครับค่ะคะ]*$/i.test(q))
     return {text:"สวัสดีครับ ผมคือ NUVEX ถามเรื่องที่อยากรู้ได้เลย", think:th};
   if(typeof talkReply==="function"){ const tk=talkReply(q); if(tk) return {text:tk.text, chips:tk.chips, think:th.concat(tk.think||[])}; }
+  if(window.nuvexAI && window.nuvexAI.isReady()){
+    try{
+      const answer=await window.nuvexAI.chat(q);
+      if(answer) return {text:answer,think:th.concat(["ตอบผ่าน AI ภายนอก: "+window.nuvexAI.model()]),src:"External AI"};
+    }catch(e){ th.push("AI ภายนอกไม่พร้อม: "+(e.message||e)); }
+  }
   if(typeof searchAll==="function"){
     try{
       const r=await searchAll(q, null);
