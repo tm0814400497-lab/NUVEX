@@ -89,6 +89,13 @@ public final class GameBridge {
         lastSeen = System.currentTimeMillis();
     }
 
+    public static synchronized JSONObject latestScreenshotSnapshot() throws Exception {
+        if (latestScreenshot == null) return new JSONObject().put("available", false);
+        JSONObject copy = new JSONObject(latestScreenshot.toString());
+        copy.put("available", true);
+        return copy;
+    }
+
     public static synchronized void updateScreenshot(JSONObject screenshot) throws Exception {
         latestScreenshot = new JSONObject(screenshot.toString());
         latestScreenshot.put("capturedAt", System.currentTimeMillis());
