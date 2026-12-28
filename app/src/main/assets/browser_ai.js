@@ -2,6 +2,7 @@
 (function(){
  const $=id=>document.getElementById(id);
  const panel=$("nuvexBrowserPanel");
+ const launcher=$("browserbtn");
  function status(t){const n=$("nuvexBrowserStatus");if(n)n.textContent=t;}
  function open(url){
    if(!window.NuvexNative||!NuvexNative.openBrowser){status("ต้องเปิดผ่านแอป Android เพื่อใช้ Browser");return false;}
@@ -16,13 +17,11 @@
    if(/^(ย้อนกลับ|กลับหน้าเดิม|browser back)$/i.test(s)){status("ใช้ปุ่มย้อนกลับใน Browser");return "กดปุ่มย้อนกลับในแถบ Browser ได้เลยครับ";}
    return null;
  };
+ if(launcher) launcher.onclick=()=>open("https://www.google.com");
  if(!panel)return;
  $("nuvexBrowserGo").onclick=()=>open($("nuvexBrowserUrl").value);
  $("nuvexBrowserUrl").addEventListener("keydown",e=>{if(e.key==="Enter")open(e.target.value)});
  $("nuvexBrowserClose").onclick=()=>{panel.style.display="none";};
- $("nuvexBrowserBack").onclick=()=>status("ใช้ปุ่มย้อนกลับในหน้าต่าง Browser");
- $("nuvexBrowserForward").onclick=()=>status("ใช้ปุ่มถัดไปในหน้าต่าง Browser");
- $("nuvexBrowserReload").onclick=()=>status("ใช้ปุ่มโหลดใหม่ในหน้าต่าง Browser");
- $("nuvexBrowserCapture").onclick=()=>status("กดจับภาพจากหน้าต่าง Browser เพื่อบันทึกภาพหน้าปัจจุบัน");
+
  window.nuvexBrowserOpen=open;
 })();
