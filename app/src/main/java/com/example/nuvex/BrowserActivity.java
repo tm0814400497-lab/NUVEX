@@ -265,98 +265,142 @@ public class BrowserActivity extends Activity {
 
     private String mcpEndpoint = "";
 
+    private android.graphics.drawable.GradientDrawable rounded(int color,int radiusDp,int strokeColor){
+        android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();
+        d.setColor(color); d.setCornerRadius(dp(radiusDp));
+        if(strokeColor!=0)d.setStroke(dp(1),strokeColor);
+        return d;
+    }
+
+    private void styleMcpButton(Button button,boolean primary){
+        button.setAllCaps(false); button.setTextSize(13); button.setTypeface(null,1);
+        button.setTextColor(primary?Color.WHITE:Color.rgb(35,48,75));
+        button.setPadding(dp(14),dp(11),dp(14),dp(11));
+        button.setBackground(rounded(primary?Color.rgb(47,91,235):Color.WHITE,14,
+            primary?0:Color.rgb(220,226,239)));
+        if(android.os.Build.VERSION.SDK_INT>=21)button.setElevation(dp(primary?2:0));
+    }
+
     private void showMcpDialog(){
-        LinearLayout box=new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(18),dp(12),dp(18),dp(8));
+        int ink=Color.rgb(28,38,62), muted=Color.rgb(111,121,145);
+        LinearLayout root=new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(16),dp(10),dp(16),dp(12));
+        root.setBackgroundColor(Color.rgb(245,247,252));
 
-        TextView state=label("");
-        state.setTextSize(14);
-        state.setTextColor(Color.rgb(35,40,58));
-        TextView endpointView=new TextView(this);
-        endpointView.setTextIsSelectable(true);
-        endpointView.setTextSize(13);
-        endpointView.setTextColor(Color.rgb(35,40,58));
-        endpointView.setPadding(0,dp(10),0,dp(10));
-        TextView tokenView=new TextView(this);
-        tokenView.setTextIsSelectable(true);
-        tokenView.setTextSize(12);
-        tokenView.setTextColor(Color.rgb(90,96,115));
-        Button startStop=btn("เปิด MCP Server");
-        Button copyUrl=btn("คัดลอกลิงก์ MCP");
-        Button copyConfig=btn("คัดลอกข้อมูลเชื่อมต่อ MCP");
+        LinearLayout hero=new LinearLayout(this);
+        hero.setOrientation(LinearLayout.VERTICAL);
+        hero.setPadding(dp(18),dp(17),dp(18),dp(17));
+        hero.setBackground(rounded(Color.rgb(25,39,75),20,0));
+        TextView brand=new TextView(this); brand.setText("NUVEX CONNECT");
+        brand.setTextColor(Color.rgb(164,190,255)); brand.setTextSize(10); brand.setLetterSpacing(0.12f);
+        brand.setTypeface(null,1);
+        TextView headline=new TextView(this); headline.setText("Browser MCP");
+        headline.setTextColor(Color.WHITE); headline.setTextSize(22); headline.setTypeface(null,1);
+        TextView sub=new TextView(this); sub.setText("เชื่อมต่อ AI ภายนอกเข้ากับ Browser ของ NUVEX");
+        sub.setTextColor(Color.rgb(211,220,241)); sub.setTextSize(12);
+        hero.addView(brand); hero.addView(headline);
+        LinearLayout.LayoutParams subLp=new LinearLayout.LayoutParams(-1,-2); subLp.topMargin=dp(4); hero.addView(sub,subLp);
+        root.addView(hero);
 
-        box.addView(state);
-        TextView endpointLabel=label("MCP Endpoint");
-        box.addView(endpointLabel);
-        box.addView(endpointView);
-        TextView tokenLabel=label("Access Token");
-        box.addView(tokenLabel);
-        box.addView(tokenView);
-        box.addView(startStop);
-        box.addView(copyUrl);
-        box.addView(copyConfig);
+        LinearLayout statusCard=new LinearLayout(this);
+        statusCard.setGravity(Gravity.CENTER_VERTICAL); statusCard.setPadding(dp(14),dp(12),dp(14),dp(12));
+        statusCard.setBackground(rounded(Color.WHITE,16,Color.rgb(229,233,243)));
+        LinearLayout statusTexts=new LinearLayout(this); statusTexts.setOrientation(LinearLayout.VERTICAL);
+        TextView statusTitle=new TextView(this); statusTitle.setText("สถานะเซิร์ฟเวอร์"); statusTitle.setTextColor(muted); statusTitle.setTextSize(11);
+        TextView state=new TextView(this); state.setTextSize(14); state.setTextColor(ink); state.setTypeface(null,1);
+        statusTexts.addView(statusTitle); statusTexts.addView(state);
+        statusCard.addView(statusTexts,new LinearLayout.LayoutParams(0,-2,1));
+        TextView dot=new TextView(this); dot.setText("●"); dot.setTextSize(20); dot.setTextColor(Color.rgb(145,153,170));
+        statusCard.addView(dot);
+        LinearLayout.LayoutParams statusLp=new LinearLayout.LayoutParams(-1,-2); statusLp.topMargin=dp(12); root.addView(statusCard,statusLp);
 
+        LinearLayout endpointCard=new LinearLayout(this);
+        endpointCard.setOrientation(LinearLayout.VERTICAL); endpointCard.setPadding(dp(14),dp(13),dp(14),dp(13));
+        endpointCard.setBackground(rounded(Color.WHITE,16,Color.rgb(229,233,243)));
+        TextView endpointLabel=new TextView(this); endpointLabel.setText("MCP ENDPOINT"); endpointLabel.setTextColor(muted); endpointLabel.setTextSize(10); endpointLabel.setTypeface(null,1);
+        TextView endpointView=new TextView(this); endpointView.setTextIsSelectable(true); endpointView.setTextSize(13); endpointView.setTextColor(ink); endpointView.setTypeface(android.graphics.Typeface.MONOSPACE,0);
+        endpointView.setPadding(0,dp(8),0,dp(8));
+        endpointCard.addView(endpointLabel); endpointCard.addView(endpointView);
+        root.addView(endpointCard,topMargin(dp(10)));
+
+        LinearLayout tokenCard=new LinearLayout(this);
+        tokenCard.setOrientation(LinearLayout.VERTICAL); tokenCard.setPadding(dp(14),dp(13),dp(14),dp(13));
+        tokenCard.setBackground(rounded(Color.WHITE,16,Color.rgb(229,233,243)));
+        TextView tokenLabel=new TextView(this); tokenLabel.setText("ACCESS TOKEN"); tokenLabel.setTextColor(muted); tokenLabel.setTextSize(10); tokenLabel.setTypeface(null,1);
+        TextView tokenView=new TextView(this); tokenView.setTextIsSelectable(true); tokenView.setTextSize(11); tokenView.setTextColor(ink); tokenView.setTypeface(android.graphics.Typeface.MONOSPACE,0);
+        tokenView.setPadding(0,dp(8),0,dp(2));
+        tokenCard.addView(tokenLabel); tokenCard.addView(tokenView);
+        root.addView(tokenCard,topMargin(dp(9)));
+
+        TextView note=new TextView(this);
+        note.setText("หมายเหตุ: ตอนนี้เชื่อมต่อได้ในเครือข่ายเดียวกันก่อน หากต้องการเชื่อมจากอินเทอร์เน็ตภายนอก ต้องตั้งค่า Secure Relay เพิ่มเติม");
+        note.setTextColor(muted); note.setTextSize(11); note.setPadding(dp(3),dp(10),dp(3),dp(5));
+        root.addView(note);
+
+        Button startStop=btn("เปิด MCP Server"); styleMcpButton(startStop,true);
+        Button copyUrl=btn("คัดลอกลิงก์ MCP"); styleMcpButton(copyUrl,false);
+        Button copyConfig=btn("คัดลอกข้อมูลเชื่อมต่อ"); styleMcpButton(copyConfig,false);
+        LinearLayout actions=new LinearLayout(this); actions.setOrientation(LinearLayout.VERTICAL);
+        actions.addView(startStop,new LinearLayout.LayoutParams(-1,dp(48)));
+        actions.addView(copyUrl,topMargin(dp(8)));
+        actions.addView(copyConfig,topMargin(dp(8)));
+        root.addView(actions,topMargin(dp(8)));
+
+        ScrollView scroller=new ScrollView(this); scroller.setFillViewport(true); scroller.addView(root);
         AlertDialog dialog=new AlertDialog.Builder(this)
-            .setTitle("NUVEX Browser · MCP")
-            .setView(box)
-            .setNegativeButton("ปิด",null)
+            .setTitle(" ")
+            .setView(scroller)
+            .setNegativeButton("เสร็จสิ้น",null)
             .create();
 
         Runnable refresh=()->{
             boolean active=mcpServer!=null && mcpServer.isRunning();
-            state.setText(active?"สถานะ: เปิดใช้งานแล้ว":"สถานะ: ปิดอยู่");
-            state.setTextColor(active?Color.rgb(24,130,75):Color.rgb(90,96,115));
-            endpointView.setText(active?mcpEndpoint:"กด “เปิด MCP Server” เพื่อสร้างลิงก์");
-            tokenView.setText(active?mcpToken:"ยังไม่มี Token");
+            state.setText(active?"กำลังทำงาน · พร้อมรับการเชื่อมต่อ":"ปิดอยู่ · ยังไม่มีการเชื่อมต่อ");
+            state.setTextColor(active?Color.rgb(24,139,86):ink);
+            dot.setTextColor(active?Color.rgb(24,174,105):Color.rgb(145,153,170));
+            endpointView.setText(active?mcpEndpoint:"กด “เปิด MCP Server” เพื่อสร้าง Endpoint");
+            tokenView.setText(active?mcpToken:"Token จะถูกสร้างเมื่อเปิดเซิร์ฟเวอร์");
             startStop.setText(active?"ปิด MCP Server":"เปิด MCP Server");
-            copyUrl.setEnabled(active);
-            copyConfig.setEnabled(active);
+            copyUrl.setEnabled(active); copyConfig.setEnabled(active);
+            copyUrl.setAlpha(active?1f:0.45f); copyConfig.setAlpha(active?1f:0.45f);
         };
 
         startStop.setOnClickListener(v->{
             if(mcpServer!=null && mcpServer.isRunning()){
-                mcpServer.stop();
-                mcpServer=null;
-                mcpEndpoint="";
-                mcpToken="";
-                refresh.run();
-                Toast.makeText(this,"ปิด MCP Server แล้ว",Toast.LENGTH_SHORT).show();
+                mcpServer.stop(); mcpServer=null; mcpEndpoint=""; mcpToken="";
+                refresh.run(); Toast.makeText(this,"ปิด MCP Server แล้ว",Toast.LENGTH_SHORT).show();
             }else{
                 try{
                     mcpToken=UUID.randomUUID().toString().replace("-","");
                     mcpServer=new BrowserMcpServer(mcpToken,8765,(name,args)->handleMcpTool(name,args));
                     mcpServer.start();
-                    String ip=findLocalIpv4();
-                    if(ip==null)ip="127.0.0.1";
+                    String ip=findLocalIpv4(); if(ip==null)ip="127.0.0.1";
                     mcpEndpoint="http://"+ip+":8765/mcp";
-                    refresh.run();
-                    Toast.makeText(this,"เปิด MCP Server แล้ว",Toast.LENGTH_SHORT).show();
+                    refresh.run(); Toast.makeText(this,"เปิด MCP Server แล้ว",Toast.LENGTH_SHORT).show();
                 }catch(Exception e){
                     if(mcpServer!=null){mcpServer.stop();mcpServer=null;}
-                    mcpToken="";
-                    mcpEndpoint="";
-                    refresh.run();
-                    new AlertDialog.Builder(this)
-                        .setTitle("เปิด MCP ไม่สำเร็จ")
+                    mcpToken="";mcpEndpoint="";refresh.run();
+                    new AlertDialog.Builder(this).setTitle("เปิด MCP ไม่สำเร็จ")
                         .setMessage(e.getMessage()==null?"ไม่สามารถเริ่ม MCP Server ได้":e.getMessage())
                         .setPositiveButton("ตกลง",null).show();
                 }
             }
         });
-
-        copyUrl.setOnClickListener(v->{
-            if(mcpEndpoint.isEmpty())return;
-            copyToClipboard("NUVEX MCP Endpoint",mcpEndpoint);
-        });
+        copyUrl.setOnClickListener(v->{if(!mcpEndpoint.isEmpty())copyToClipboard("NUVEX MCP Endpoint",mcpEndpoint);});
         copyConfig.setOnClickListener(v->{
             if(mcpEndpoint.isEmpty()||mcpToken.isEmpty())return;
-            String config="MCP Server URL: "+mcpEndpoint+"\nAuthorization: Bearer "+mcpToken+"\nTransport: Streamable HTTP";
-            copyToClipboard("NUVEX MCP Connection",config);
+            copyToClipboard("NUVEX MCP Connection","MCP Server URL: "+mcpEndpoint+"\nAuthorization: Bearer "+mcpToken+"\nTransport: Streamable HTTP");
         });
+        refresh.run(); dialog.show();
+        if(dialog.getWindow()!=null){
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            dialog.getWindow().setLayout(Math.min(getResources().getDisplayMetrics().widthPixels-dp(24),dp(460)),-2);
+        }
+    }
 
-        refresh.run();
-        dialog.show();
+    private LinearLayout.LayoutParams topMargin(int margin){
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2); lp.topMargin=margin; return lp;
     }
 
     private String findLocalIpv4(){
