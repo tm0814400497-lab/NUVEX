@@ -71,6 +71,7 @@
   <button class="ic" id="menu" aria-label="เปิดรายการแชต"><svg class="i"><use href="#i-menu"/></svg></button>
   <div class="brand"><span class="logo"><svg><use href="#logo"/></svg></span></div>
   <span class="chip" id="state">พัก</span>
+  <button class="ic" id="browserbtn" aria-label="เปิด NUVEX Browser" title="เปิด Browser"><svg class="i"><use href="#i-globe"/></svg></button>
   <button class="ic" id="worldbtn" hidden aria-label="จอการทำงาน"><svg class="i"><use href="#i-globe"/></svg></button>
 </header>
 
@@ -146,7 +147,8 @@
   <p class="hint">ความรู้ส่วนหนึ่งมาจาก Wikipedia และโครงการวิกิในเครือ ภายใต้สัญญาอนุญาต CC BY-SA 4.0 (ดูชื่อแหล่งใต้คำตอบ) แอปค้นหลายแหล่งมาเรียบเรียง คำตอบอาจผิดพลาดได้ ควรตรวจสอบก่อนใช้กับเรื่องสำคัญ เช่น สุขภาพ กฎหมาย และการเงิน</p>
 
   <h3>🤖 เชื่อมต่อ AI ภายนอก</h3>
-  <p class="hint">รองรับ API แบบ OpenAI-compatible เช่น OpenAI, OpenRouter, Groq, DeepSeek และเซิร์ฟเวอร์ที่รองรับรูปแบบเดียวกัน ใส่ URL, ชื่อโมเดล และ API key ของผู้ให้บริการที่คุณมี คีย์จะเก็บไว้ในหน่วยความจำของแอปเท่านั้นและหายเมื่อปิดแอป</p>
+  <p class="hint">เลือกผู้ให้บริการแล้วใส่ API Key ของบริการนั้น การเชื่อมต่อนี้ใช้ API ไม่ใช่การดึงบัญชีหรือคุกกี้ล็อกอินจากเว็บไซต์</p>
+  <label>ผู้ให้บริการ <select id="aiProvider"><option value="openai">ChatGPT / OpenAI API</option><option value="gemini">Google Gemini API</option><option value="openrouter">OpenRouter</option><option value="groq">Groq</option><option value="deepseek">DeepSeek</option><option value="custom">กำหนดเอง (OpenAI-compatible)</option></select></label>
   <label>API Endpoint <input id="aiEndpoint" type="url" value="https://api.openai.com/v1" placeholder="https://api.openai.com/v1"></label>
   <label>ชื่อโมเดล <input id="aiModel" value="gpt-4o-mini" placeholder="ชื่อโมเดล"></label>
   <label>API Key <input id="aiKey" type="password" autocomplete="off" placeholder="วาง API key ที่นี่ (ไม่บันทึกลงเครื่อง)"></label>
