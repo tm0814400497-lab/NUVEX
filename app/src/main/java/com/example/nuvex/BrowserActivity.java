@@ -41,6 +41,9 @@ public class BrowserActivity extends Activity {
         browser=new WebView(this); browser.setBackgroundColor(Color.WHITE);
         WebView.setWebContentsDebuggingEnabled(false);
         browser.getSettings().setJavaScriptEnabled(true); browser.getSettings().setDomStorageEnabled(true);
+        android.webkit.CookieManager cookieManager=android.webkit.CookieManager.getInstance();
+        cookieManager.setAcceptCookie(true);
+        cookieManager.setAcceptThirdPartyCookies(browser,true);
         browser.getSettings().setLoadsImagesAutomatically(true); browser.getSettings().setSupportZoom(true); browser.getSettings().setBuiltInZoomControls(true); browser.getSettings().setDisplayZoomControls(false);
         browser.addJavascriptInterface(new BrowserBridge(),"NuvexBrowser");
         browser.setWebChromeClient(new WebChromeClient());
@@ -102,5 +105,6 @@ public class BrowserActivity extends Activity {
         }catch(Exception e){status.setText("จับภาพไม่สำเร็จ: "+e.getMessage());}
     }
     @Override public void onBackPressed(){if(browser!=null&&browser.canGoBack())browser.goBack();else super.onBackPressed();}
+    @Override protected void onPause(){super.onPause();try{android.webkit.CookieManager.getInstance().flush();}catch(Exception ignored){}}
     @Override protected void onDestroy(){if(browser!=null){browser.stopLoading();browser.destroy();}super.onDestroy();}
 }
