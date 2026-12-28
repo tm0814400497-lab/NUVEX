@@ -1,5 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <queries>
+        <package android:name="git.artdeell.mjlaunch"/>
+        <package android:name="git.artdeell.mjlaunch.debug"/>
+    </queries>
     <application android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:label="NUVEX CRAFT AI" android:usesCleartextTraffic="true">
         <activity android:name="com.nuvex.craft.MainActivity"
