@@ -186,7 +186,7 @@ public class BrowserActivity extends Activity {
     private void sendPrompt(){
         if(busy)return; String q=prompt.getText().toString().trim(); if(q.isEmpty())return; prompt.setText(""); addMessage("คุณ",q);
         if(key.isEmpty()){addMessage("NUVEX","กรุณากด AI Model แล้วเลือกผู้ให้บริการ ใส่ API Key และชื่อโมเดลก่อนครับ");return;}
-        busy=true; worker.execute(()->{
+        busy=true; setBrowserLocked(true); worker.execute(()->{
             try{
                 String page=readPageText();
                 String answer=askModel(q,page,null);
@@ -249,7 +249,7 @@ public class BrowserActivity extends Activity {
     }
     private void askAIAboutPage(){
         if(key.isEmpty()){addMessage("NUVEX","ตั้งค่า AI Model ก่อน แล้วกดจับภาพอีกครั้งครับ");return;}
-        busy=true; worker.execute(()->{
+        busy=true; setBrowserLocked(true); worker.execute(()->{
             try{
                 final Bitmap[] shot={null}; final Object lock=new Object(); final boolean[] done={false};
                 runOnUiThread(()->{int w=browser.getWidth(),h=browser.getHeight();if(w>0&&h>0){shot[0]=Bitmap.createBitmap(w,h,Bitmap.Config.RGB_565);browser.draw(new Canvas(shot[0]));}synchronized(lock){done[0]=true;lock.notifyAll();}});
