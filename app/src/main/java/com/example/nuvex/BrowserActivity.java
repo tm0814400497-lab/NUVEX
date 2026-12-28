@@ -25,6 +25,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.UUID;
 import android.util.Base64;
 
 /**
@@ -42,6 +43,8 @@ public class BrowserActivity extends Activity {
     private String key = "";
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private boolean busy = false;
+    private BrowserMcpServer mcpServer;
+    private String mcpToken = "";
 
     private int dp(float v){ return (int)(v*getResources().getDisplayMetrics().density+0.5f); }
     private Button btn(String t){ Button b=new Button(this); b.setText(t); b.setTextSize(12); b.setAllCaps(false); return b; }
@@ -98,7 +101,7 @@ public class BrowserActivity extends Activity {
         LinearLayout heading=new LinearLayout(this); heading.setGravity(Gravity.CENTER_VERTICAL);
         TextView title=new TextView(this); title.setText("NUVEX · ChatAI"); title.setTextColor(Color.rgb(31,37,58)); title.setTextSize(16); title.setTypeface(null,1);
         heading.addView(title,new LinearLayout.LayoutParams(0,dp(34),1));
-        Button settings=btn("AI Model"); heading.addView(settings); Button close=btn("ปิด"); heading.addView(close); aiPane.addView(heading);
+        Button settings=btn("AI Model"); heading.addView(settings); Button mcp=btn("MCP Server"); heading.addView(mcp); Button close=btn("ปิด"); heading.addView(close); aiPane.addView(heading);
         TextView hint=label("สั่งให้ AI อ่านและช่วยควบคุมเว็บไซต์ในหน้าต่างเดียวกัน"); aiPane.addView(hint);
         ScrollView scroll=new ScrollView(this); chatLog=new LinearLayout(this); chatLog.setOrientation(LinearLayout.VERTICAL); chatLog.setPadding(dp(3),dp(5),dp(3),dp(5));
         addMessage("NUVEX","เปิดเว็บไซต์แล้วพิมพ์คำสั่งได้ เช่น “สรุปหน้านี้”, “ค้นหาคำว่า…”, “คลิกลิงก์…”");
@@ -107,7 +110,7 @@ public class BrowserActivity extends Activity {
         prompt=new EditText(this); prompt.setTextSize(14); prompt.setMinLines(1); prompt.setMaxLines(3); prompt.setHint("สั่งงานเว็บไซต์หรือถาม AI…"); prompt.setImeOptions(EditorInfo.IME_ACTION_SEND);
         entry.addView(prompt,new LinearLayout.LayoutParams(0,dp(48),1)); Button send=btn("ส่ง"); entry.addView(send); aiPane.addView(entry);
         send.setOnClickListener(v->sendPrompt()); prompt.setOnEditorActionListener((v,a,e)->{sendPrompt();return true;});
-        settings.setOnClickListener(v->showAISettings()); close.setOnClickListener(v->finish());
+        settings.setOnClickListener(v->showAISettings()); mcp.setOnClickListener(v->toggleMcpServer()); close.setOnClickListener(v->finish());
 
         boolean landscape=isLandscape();
         if(landscape){
@@ -234,6 +237,89 @@ public class BrowserActivity extends Activity {
             }catch(Exception e){runOnUiThread(()->{addMessage("ระบบ",e.getMessage());busy=false;});}
         });
     }
+
+    private void toggleMcpServer(){
+        if(mcpServer!=null && mcpServer.isRunning()){
+            mcpServer.stop(); mcpServer=null;
+            new AlertDialog.Builder(this).setMessage("ปิด NUVEX MCP Server แล้ว").setPositiveButton("ตกลง",null).show();
+            return;
+        }
+        try{
+            mcpToken=UUID.randomUUID().toString().replace("-","");
+            mcpServer=new BrowserMcpServer(mcpToken,8765,(name,args)->handleMcpTool(name,args));
+            mcpServer.start();
+            String ip="localhost";
+            try{
+                java.util.Enumeration<java.net.NetworkInterface> nets=java.net.NetworkInterface.getNetworkInterfaces();
+                while(nets.hasMoreElements()){
+                    java.net.NetworkInterface ni=nets.nextElement();
+                    java.util.Enumeration<java.net.InetAddress> addrs=ni.getInetAddresses();
+                    while(addrs.hasMoreElements()){
+                        java.net.InetAddress a=addrs.nextElement();
+                        if(!a.isLoopbackAddress() && a instanceof java.net.Inet4Address){ip=a.getHostAddress();break;}
+                    }
+                    if(!"localhost".equals(ip))break;
+                }
+            }catch(Exception ignored){}
+            String details="MCP Server ทำงานแล้ว\n\nEndpoint: http://"+ip+":8765/mcp\nToken: "+mcpToken+"\n\nAI Client ต้องรองรับ MCP แบบ Streamable HTTP และอยู่ในเครือข่ายเดียวกันกับโทรศัพท์\n\nอย่าเผยแพร่ Token นี้ให้ผู้อื่น";
+            TextView info=new TextView(this);info.setText(details);info.setTextIsSelectable(true);info.setPadding(dp(18),dp(12),dp(18),dp(12));
+            new AlertDialog.Builder(this).setTitle("NUVEX MCP Server").setView(info)
+                .setPositiveButton("คัดลอกการตั้งค่า",(d,w)->{
+                    String cfg="Endpoint: http://"+ip+":8765/mcp\nAuthorization: Bearer "+mcpToken;
+                    android.content.ClipboardManager cm=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("NUVEX MCP",cfg));
+                    Toast.makeText(this,"คัดลอกแล้ว",Toast.LENGTH_SHORT).show();
+                }).setNegativeButton("ปิด",null).show();
+        }catch(Exception e){
+            mcpServer=null; new AlertDialog.Builder(this).setMessage("เปิด MCP Server ไม่สำเร็จ: "+e.getMessage()).setPositiveButton("ตกลง",null).show();
+        }
+    }
+
+    private JSONObject mcpText(String text)throws Exception{
+        return new JSONObject().put("content",new JSONArray().put(new JSONObject().put("type","text").put("text",text)));
+    }
+    private JSONObject handleMcpTool(String name,JSONObject args)throws Exception{
+        if("browser_read_page".equals(name)){
+            return mcpText("URL: "+browser.getUrl()+"\n\n"+readPageText());
+        }
+        if("browser_screenshot".equals(name)){
+            final Bitmap[] shot={null};final Object lock=new Object();final boolean[] done={false};
+            runOnUiThread(()->{try{int w=browser.getWidth(),h=browser.getHeight();if(w>0&&h>0){shot[0]=Bitmap.createBitmap(w,h,Bitmap.Config.RGB_565);browser.draw(new Canvas(shot[0]));}}finally{synchronized(lock){done[0]=true;lock.notifyAll();}}});
+            synchronized(lock){if(!done[0])lock.wait(8000);}
+            if(shot[0]==null)throw new Exception("จับภาพหน้าเว็บไม่ได้");
+            ByteArrayOutputStream bytes=new ByteArrayOutputStream();shot[0].compress(Bitmap.CompressFormat.JPEG,60,bytes);shot[0].recycle();
+            String b64=Base64.encodeToString(bytes.toByteArray(),Base64.NO_WRAP);
+            return new JSONObject().put("content",new JSONArray().put(new JSONObject().put("type","image").put("mimeType","image/jpeg").put("data",b64)));
+        }
+        if("browser_navigate".equals(name)){
+            String url=args.optString("url","").trim();
+            if(!(url.startsWith("https://")||url.startsWith("http://")))throw new Exception("อนุญาตเฉพาะ URL แบบ HTTP หรือ HTTPS");
+            runOnUiThread(()->load(url));return mcpText("กำลังเปิดเว็บไซต์: "+url);
+        }
+        if("browser_click_text".equals(name)){
+            String t=args.optString("text","").trim();
+            String low=t.toLowerCase(java.util.Locale.ROOT);
+            String[] blocked={"ซื้อ","ชำระ","จ่ายเงิน","ลบ","ยืนยันการลบ","สั่งซื้อ","purchase","checkout","payment","pay now","delete account","confirm"};
+            for(String word:blocked)if(low.contains(word))throw new Exception("คำสั่งนี้ต้องให้ผู้ใช้ดำเนินการเอง ไม่อนุญาตให้ MCP กดปุ่มที่อาจทำรายการสำคัญ");
+            String result=executeAction(new JSONObject().put("action","click_text").put("text",t));
+            return mcpText(result);
+        }
+        if("browser_type_text".equals(name)){
+            String result=executeAction(new JSONObject().put("action","type").put("text",args.optString("text","")));
+            return mcpText(result+" (ไม่ได้ส่งแบบฟอร์ม)");
+        }
+        if("browser_scroll".equals(name)){
+            String direction=args.optString("direction","down");
+            String result=executeAction(new JSONObject().put("action","scroll").put("text","up".equalsIgnoreCase(direction)?"up":"down"));
+            return mcpText(result);
+        }
+        if("browser_back".equals(name)||"browser_forward".equals(name)||"browser_reload".equals(name)){
+            String action="browser_back".equals(name)?"back":"browser_forward".equals(name)?"forward":"reload";
+            return mcpText(executeAction(new JSONObject().put("action",action)));
+        }
+        throw new Exception("ไม่พบ MCP tool: "+name);
+    }
+
     public class BrowserBridge {
         @JavascriptInterface public void open(String url){runOnUiThread(()->load(url));}
         @JavascriptInterface public void back(){runOnUiThread(()->{if(browser.canGoBack())browser.goBack();});}
@@ -242,5 +328,5 @@ public class BrowserActivity extends Activity {
     }
     @Override public void onBackPressed(){if(browser!=null&&browser.canGoBack())browser.goBack();else super.onBackPressed();}
     @Override protected void onPause(){super.onPause();try{android.webkit.CookieManager.getInstance().flush();}catch(Exception ignored){}}
-    @Override protected void onDestroy(){worker.shutdownNow();if(browser!=null){browser.stopLoading();browser.destroy();}super.onDestroy();}
+    @Override protected void onDestroy(){if(mcpServer!=null){mcpServer.stop();mcpServer=null;}worker.shutdownNow();if(browser!=null){browser.stopLoading();browser.destroy();}super.onDestroy();}
 }
