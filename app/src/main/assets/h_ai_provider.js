@@ -51,11 +51,27 @@
   }
   function disconnect(){key="";const k=$("aiKey");if(k)k.value="";status("ตัดการเชื่อมต่อแล้ว · API Key ถูกล้างจากหน่วยความจำ");}
   window.nuvexAI={chat,vision,isReady:()=>!!key,model:()=>modelName,connect,disconnect};
+  function handleImage(data,prompt){
+    if(typeof push!=="function") return;
+    push({role:"u",text:"[ส่งภาพเพื่อวิเคราะห์]"});
+    if(!key){push({role:"b",text:"ยังไม่ได้เชื่อมต่อ AI ที่รองรับภาพ กรุณาตั้งค่า AI ภายนอกก่อน"});return;}
+    push({role:"b",text:"กำลังวิเคราะห์ภาพ..."});
+    vision(data,prompt).then(answer=>push({role:"b",text:answer,src:"External Vision AI"}))
+      .catch(err=>push({role:"b",text:"วิเคราะห์ภาพไม่สำเร็จ: "+(err.message||err)}));
+  }
+  window.onNuvexBrowserCapture=function(data){handleImage(data,"วิเคราะห์ภาพหน้าจอ Browser นี้เป็นภาษาไทย สรุปสิ่งที่เห็นและระบุปุ่มหรือข้อมูลสำคัญ");};
   function init(){
     const e=$("aiEndpoint"),m=$("aiModel");
     if(e)e.value=endpoint;if(m)m.value=modelName;
     const c=$("aiConnect"),d=$("aiDisconnect");
     if(c)c.onclick=connect;if(d)d.onclick=disconnect;
+    const ib=$("imgbtn"),fi=$("imgfile");
+    if(ib&&fi){ib.onclick=()=>fi.click();fi.addEventListener("change",()=>{
+      const f=fi.files&&fi.files[0];if(!f)return;
+      if(!/^image\\//i.test(f.type)){status("ไฟล์นี้ไม่ใช่รูปภาพ");fi.value="";return;}
+      const reader=new FileReader();reader.onload=()=>handleImage(String(reader.result),"วิเคราะห์ภาพนี้เป็นภาษาไทย อธิบายสิ่งที่เห็นอย่างชัดเจน");
+      reader.onerror=()=>status("อ่านไฟล์ภาพไม่สำเร็จ");reader.readAsDataURL(f);fi.value="";
+    });}
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
