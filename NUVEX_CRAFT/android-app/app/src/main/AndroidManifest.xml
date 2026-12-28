@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
     <application android:theme="@android:style/Theme.Material.Light.NoActionBar"
-        android:label="NUVEX CRAFT" android:usesCleartextTraffic="true">
+        android:label="NUVEX CRAFT AI" android:usesCleartextTraffic="true">
         <activity android:name="com.nuvex.craft.MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
