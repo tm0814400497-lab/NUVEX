@@ -8,12 +8,24 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Base64;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
 import java.net.NetworkInterface;
 import java.net.Inet4Address;
 import java.util.Collections;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     private static final String JAVA_LAUNCHER_URL = "https://github.com/MojoLauncher/MojoLauncher/releases";
@@ -23,7 +35,16 @@ public class MainActivity extends Activity {
     };
     private McpServer server;
     private TextView state, address, secret, launcherState;
+    private ImageView screenshotView;
     private String token = "";
+    private final Handler previewHandler = new Handler(Looper.getMainLooper());
+    private final ExecutorService previewExecutor = Executors.newSingleThreadExecutor();
+    private final Runnable previewLoop = new Runnable() {
+        @Override public void run() {
+            if (server == null || token.isEmpty()) return;
+            previewExecutor.execute(() -> fetchPreview());
+        }
+    };
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -87,6 +108,15 @@ public class MainActivity extends Activity {
         Button copy = button(actions, "COPY CONNECTION");
         copy.setOnClickListener(v -> copyConnection());
         root.addView(actions);
+
+        heading(root, "04  LIVE MINECRAFT SCREEN");
+        addLine(root, "The latest frame received from the Fabric Bridge appears here.");
+        screenshotView = new ImageView(this);
+        screenshotView.setBackgroundColor(Color.rgb(25, 32, 42));
+        screenshotView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        int previewHeight = (int)(getResources().getDisplayMetrics().density * 220);
+        root.addView(screenshotView, new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, previewHeight));
 
         TextView note = addLine(root,
             "INTEGRATION STATUS: NUVEX can hand off to an installed MJLauncher. It does not yet start a selected Minecraft profile automatically, install the Fabric mod into the launcher's private game directory, or verify the screenshot/AI control loop on-device.");
@@ -173,23 +203,73 @@ public class MainActivity extends Activity {
     private void startServer() {
         try {
             stopServer();
-            token = java.util.UUID.randomUUID().toString().replace("-", "");
+            token = getPreferences(MODE_PRIVATE).getString("bridge_token", "");
+            if (token.isEmpty()) {
+                token = java.util.UUID.randomUUID().toString().replace("-", "");
+                getPreferences(MODE_PRIVATE).edit().putString("bridge_token", token).apply();
+            }
             server = new McpServer(8765, token);
             server.start();
             state.setText("MCP SERVER  •  RUNNING");
             address.setText("ENDPOINT  •  http://" + localIp() + ":8765/mcp");
             secret.setText("ACCESS TOKEN  •  " + token);
+            startPreviewPolling();
         } catch (Exception e) {
             state.setText("MCP SERVER  •  ERROR: " + e.getMessage());
         }
     }
 
     private void stopServer() {
+        stopPreviewPolling();
         if (server != null) { server.stop(); server = null; }
         if (state != null) state.setText("MCP SERVER  •  STOPPED");
         if (address != null) address.setText("ENDPOINT  •  —");
         if (secret != null) secret.setText("ACCESS TOKEN  •  —");
         token = "";
+    }
+
+    private void startPreviewPolling() {
+        previewHandler.removeCallbacks(previewLoop);
+        if (screenshotView != null) {
+            screenshotView.setImageDrawable(null);
+            screenshotView.setBackgroundColor(Color.rgb(25, 32, 42));
+            screenshotView.setContentDescription("Waiting for a screenshot from the Fabric Bridge");
+        }
+        previewHandler.post(previewLoop);
+    }
+
+    private void stopPreviewPolling() {
+        previewHandler.removeCallbacks(previewLoop);
+    }
+
+    private void fetchPreview() {
+        HttpURLConnection connection = null;
+        try {
+            URL url = new URL("http://127.0.0.1:8765/bridge/preview");
+            connection = (HttpURLConnection) url.openConnection();
+            connection.setRequestMethod("GET");
+            connection.setConnectTimeout(2000);
+            connection.setReadTimeout(2500);
+            connection.setRequestProperty("Authorization", "Bearer " + token);
+            StringBuilder response = new StringBuilder();
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream()))) {
+                String line;
+                while ((line = reader.readLine()) != null) response.append(line);
+            }
+            JSONObject json = new JSONObject(response.toString());
+            if (json.optBoolean("available", false)) {
+                byte[] bytes = Base64.decode(json.getString("data"), Base64.DEFAULT);
+                Bitmap bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                if (bitmap != null) previewHandler.post(() -> {
+                    if (screenshotView != null && server != null) screenshotView.setImageBitmap(bitmap);
+                });
+            }
+        } catch (Exception ignored) {
+            // Keep polling while the server is running; the Fabric mod may not be connected yet.
+        } finally {
+            if (connection != null) connection.disconnect();
+            if (server != null) previewHandler.postDelayed(previewLoop, 1500L);
+        }
     }
 
     private void copyConnection() {
@@ -218,5 +298,5 @@ public class MainActivity extends Activity {
         if (launcherState != null) refreshLauncherStatus();
     }
 
-    @Override protected void onDestroy() { stopServer(); super.onDestroy(); }
+    @Override protected void onDestroy() { stopServer(); previewExecutor.shutdownNow(); super.onDestroy(); }
 }
