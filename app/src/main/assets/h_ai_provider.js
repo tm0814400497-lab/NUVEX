@@ -15,23 +15,36 @@
     return b.toLowerCase().endsWith("/chat/completions")?b:b+"/chat/completions";
   }
   function status(s){const n=$("aiProviderStatus");if(n)n.textContent=s;}
+  const nativeWaiters={}; let nativeSeq=0;
+  window.__nuvexAIResponse=function(id,code,raw){
+    const w=nativeWaiters[id];if(!w)return;delete nativeWaiters[id];clearTimeout(w.timer);
+    w.resolve({ok:code>=200&&code<300,status:code,text:raw||""});
+  };
+  async function postRequest(body){
+    if(window.NuvexNative&&NuvexNative.postAI){
+      return await new Promise((resolve,reject)=>{
+        const id="ai"+(++nativeSeq);
+        const timer=setTimeout(()=>{delete nativeWaiters[id];reject(new Error("หมดเวลารอ AI"));},65000);
+        nativeWaiters[id]={resolve,reject,timer};
+        try{NuvexNative.postAI(id,apiUrl(),key,body);}
+        catch(e){delete nativeWaiters[id];clearTimeout(timer);reject(e);}
+      });
+    }
+    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),60000);
+    try{
+      const r=await fetch(apiUrl(),{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body,signal:ctrl.signal});
+      return {ok:r.ok,status:r.status,text:await r.text()};
+    }finally{clearTimeout(timer);}
+  }
   async function request(messages){
     if(!key) throw new Error("กรุณาใส่ API Key และกดเชื่อมต่อ");
-    const ctrl=new AbortController(), timer=setTimeout(()=>ctrl.abort(),60000);
-    try{
-      const r=await fetch(apiUrl(),{
-        method:"POST",
-        headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
-        body:JSON.stringify({model:modelName,messages,temperature:0.4}),
-        signal:ctrl.signal
-      });
-      const raw=await r.text(); let data={}; try{data=JSON.parse(raw)}catch(e){}
-      if(!r.ok) throw new Error((data.error&&data.error.message)||("HTTP "+r.status+": "+raw.slice(0,220)));
-      const out=data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content;
-      if(typeof out==="string") return out.trim();
-      if(Array.isArray(out)) return out.map(x=>x.text||"").join("\n").trim();
-      throw new Error("ผู้ให้บริการส่งคำตอบกลับมาในรูปแบบที่ไม่รองรับ");
-    }finally{clearTimeout(timer);}
+    const r=await postRequest(JSON.stringify({model:modelName,messages,temperature:0.4}));
+    let data={};try{data=JSON.parse(r.text)}catch(e){}
+    if(!r.ok) throw new Error((data.error&&data.error.message)||("HTTP "+r.status+": "+String(r.text).slice(0,220)));
+    const out=data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content;
+    if(typeof out==="string") return out.trim();
+    if(Array.isArray(out)) return out.map(x=>x.text||"").join("\n").trim();
+    throw new Error("ผู้ให้บริการส่งคำตอบกลับมาในรูปแบบที่ไม่รองรับ");
   }
   async function chat(q){
     return await request([
