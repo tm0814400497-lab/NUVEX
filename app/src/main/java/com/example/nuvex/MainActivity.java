@@ -174,6 +174,17 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void openBrowser(String url) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    android.content.Intent intent = new android.content.Intent(MainActivity.this, BrowserActivity.class);
+                    intent.putExtra("url", url);
+                    startActivity(intent);
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void stop() {
             if (tts != null) {
                 tts.stop();
