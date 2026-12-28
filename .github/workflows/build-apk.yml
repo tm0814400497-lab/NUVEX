@@ -1,4 +1,4 @@
-name: Build APK
+name: Build NUVEX Browser + MCP APK
 
 on:
   push:
@@ -59,7 +59,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NUVEX-apk
+          name: NUVEX-Browser-MCP-apk
           path: app/build/outputs/apk/**/NUVEX.apk
           if-no-files-found: error
 
