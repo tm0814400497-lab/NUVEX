@@ -120,7 +120,7 @@ public class BrowserActivity extends Activity {
         prompt=new EditText(this); prompt.setTextSize(14); prompt.setMinLines(1); prompt.setMaxLines(3); prompt.setHint("สั่งงานเว็บไซต์หรือถาม AI…"); prompt.setImeOptions(EditorInfo.IME_ACTION_SEND);
         entry.addView(prompt,new LinearLayout.LayoutParams(0,dp(48),1)); Button send=btn("ส่ง"); entry.addView(send); aiPane.addView(entry);
         send.setOnClickListener(v->sendPrompt()); prompt.setOnEditorActionListener((v,a,e)->{sendPrompt();return true;});
-        settings.setOnClickListener(v->showAISettings()); mcp.setOnClickListener(v->toggleMcpServer()); close.setOnClickListener(v->finish());
+        settings.setOnClickListener(v->showAISettings()); mcp.setOnClickListener(v->showMcpDialog()); close.setOnClickListener(v->finish());
 
         boolean landscape=isLandscape();
         if(landscape){
@@ -263,42 +263,123 @@ public class BrowserActivity extends Activity {
         });
     }
 
-    private void toggleMcpServer(){
-        if(mcpServer!=null && mcpServer.isRunning()){
-            mcpServer.stop(); mcpServer=null;
-            new AlertDialog.Builder(this).setMessage("ปิด NUVEX MCP Server แล้ว").setPositiveButton("ตกลง",null).show();
-            return;
-        }
-        try{
-            mcpToken=UUID.randomUUID().toString().replace("-","");
-            mcpServer=new BrowserMcpServer(mcpToken,8765,(name,args)->handleMcpTool(name,args));
-            mcpServer.start();
-            String ip="localhost";
-            try{
-                java.util.Enumeration<java.net.NetworkInterface> nets=java.net.NetworkInterface.getNetworkInterfaces();
-                while(nets.hasMoreElements()){
-                    java.net.NetworkInterface ni=nets.nextElement();
-                    java.util.Enumeration<java.net.InetAddress> addrs=ni.getInetAddresses();
-                    while(addrs.hasMoreElements()){
-                        java.net.InetAddress a=addrs.nextElement();
-                        if(!a.isLoopbackAddress() && a instanceof java.net.Inet4Address){ip=a.getHostAddress();break;}
-                    }
-                    if(!"localhost".equals(ip))break;
+    private String mcpEndpoint = "";
+
+    private void showMcpDialog(){
+        LinearLayout box=new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(18),dp(12),dp(18),dp(8));
+
+        TextView state=label("");
+        state.setTextSize(14);
+        state.setTextColor(Color.rgb(35,40,58));
+        TextView endpointView=new TextView(this);
+        endpointView.setTextIsSelectable(true);
+        endpointView.setTextSize(13);
+        endpointView.setTextColor(Color.rgb(35,40,58));
+        endpointView.setPadding(0,dp(10),0,dp(10));
+        TextView tokenView=new TextView(this);
+        tokenView.setTextIsSelectable(true);
+        tokenView.setTextSize(12);
+        tokenView.setTextColor(Color.rgb(90,96,115));
+        Button startStop=btn("เปิด MCP Server");
+        Button copyUrl=btn("คัดลอกลิงก์ MCP");
+        Button copyConfig=btn("คัดลอกข้อมูลเชื่อมต่อ MCP");
+
+        box.addView(state);
+        TextView endpointLabel=label("MCP Endpoint");
+        box.addView(endpointLabel);
+        box.addView(endpointView);
+        TextView tokenLabel=label("Access Token");
+        box.addView(tokenLabel);
+        box.addView(tokenView);
+        box.addView(startStop);
+        box.addView(copyUrl);
+        box.addView(copyConfig);
+
+        AlertDialog dialog=new AlertDialog.Builder(this)
+            .setTitle("NUVEX Browser · MCP")
+            .setView(box)
+            .setNegativeButton("ปิด",null)
+            .create();
+
+        Runnable refresh=()->{
+            boolean active=mcpServer!=null && mcpServer.isRunning();
+            state.setText(active?"สถานะ: เปิดใช้งานแล้ว":"สถานะ: ปิดอยู่");
+            state.setTextColor(active?Color.rgb(24,130,75):Color.rgb(90,96,115));
+            endpointView.setText(active?mcpEndpoint:"กด “เปิด MCP Server” เพื่อสร้างลิงก์");
+            tokenView.setText(active?mcpToken:"ยังไม่มี Token");
+            startStop.setText(active?"ปิด MCP Server":"เปิด MCP Server");
+            copyUrl.setEnabled(active);
+            copyConfig.setEnabled(active);
+        };
+
+        startStop.setOnClickListener(v->{
+            if(mcpServer!=null && mcpServer.isRunning()){
+                mcpServer.stop();
+                mcpServer=null;
+                mcpEndpoint="";
+                mcpToken="";
+                refresh.run();
+                Toast.makeText(this,"ปิด MCP Server แล้ว",Toast.LENGTH_SHORT).show();
+            }else{
+                try{
+                    mcpToken=UUID.randomUUID().toString().replace("-","");
+                    mcpServer=new BrowserMcpServer(mcpToken,8765,(name,args)->handleMcpTool(name,args));
+                    mcpServer.start();
+                    String ip=findLocalIpv4();
+                    if(ip==null)ip="127.0.0.1";
+                    mcpEndpoint="http://"+ip+":8765/mcp";
+                    refresh.run();
+                    Toast.makeText(this,"เปิด MCP Server แล้ว",Toast.LENGTH_SHORT).show();
+                }catch(Exception e){
+                    if(mcpServer!=null){mcpServer.stop();mcpServer=null;}
+                    mcpToken="";
+                    mcpEndpoint="";
+                    refresh.run();
+                    new AlertDialog.Builder(this)
+                        .setTitle("เปิด MCP ไม่สำเร็จ")
+                        .setMessage(e.getMessage()==null?"ไม่สามารถเริ่ม MCP Server ได้":e.getMessage())
+                        .setPositiveButton("ตกลง",null).show();
                 }
-            }catch(Exception ignored){}
-            final String serverIp=ip;
-            String details="MCP Server ทำงานแล้ว\n\nEndpoint: http://"+serverIp+":8765/mcp\nToken: "+mcpToken+"\n\nAI Client ต้องรองรับ MCP แบบ Streamable HTTP และอยู่ในเครือข่ายเดียวกันกับโทรศัพท์\n\nอย่าเผยแพร่ Token นี้ให้ผู้อื่น";
-            TextView info=new TextView(this);info.setText(details);info.setTextIsSelectable(true);info.setPadding(dp(18),dp(12),dp(18),dp(12));
-            new AlertDialog.Builder(this).setTitle("NUVEX MCP Server").setView(info)
-                .setPositiveButton("คัดลอกการตั้งค่า",(d,w)->{
-                    String cfg="Endpoint: http://"+serverIp+":8765/mcp\nAuthorization: Bearer "+mcpToken;
-                    android.content.ClipboardManager cm=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
-                    cm.setPrimaryClip(android.content.ClipData.newPlainText("NUVEX MCP",cfg));
-                    Toast.makeText(this,"คัดลอกแล้ว",Toast.LENGTH_SHORT).show();
-                }).setNegativeButton("ปิด",null).show();
-        }catch(Exception e){
-            mcpServer=null; new AlertDialog.Builder(this).setMessage("เปิด MCP Server ไม่สำเร็จ: "+e.getMessage()).setPositiveButton("ตกลง",null).show();
-        }
+            }
+        });
+
+        copyUrl.setOnClickListener(v->{
+            if(mcpEndpoint.isEmpty())return;
+            copyToClipboard("NUVEX MCP Endpoint",mcpEndpoint);
+        });
+        copyConfig.setOnClickListener(v->{
+            if(mcpEndpoint.isEmpty()||mcpToken.isEmpty())return;
+            String config="MCP Server URL: "+mcpEndpoint+"\nAuthorization: Bearer "+mcpToken+"\nTransport: Streamable HTTP";
+            copyToClipboard("NUVEX MCP Connection",config);
+        });
+
+        refresh.run();
+        dialog.show();
+    }
+
+    private String findLocalIpv4(){
+        try{
+            java.util.Enumeration<java.net.NetworkInterface> nets=java.net.NetworkInterface.getNetworkInterfaces();
+            while(nets.hasMoreElements()){
+                java.net.NetworkInterface ni=nets.nextElement();
+                if(!ni.isUp()||ni.isLoopback())continue;
+                java.util.Enumeration<java.net.InetAddress> addrs=ni.getInetAddresses();
+                while(addrs.hasMoreElements()){
+                    java.net.InetAddress a=addrs.nextElement();
+                    if(!a.isLoopbackAddress() && !a.isLinkLocalAddress() && a instanceof java.net.Inet4Address)
+                        return a.getHostAddress();
+                }
+            }
+        }catch(Exception ignored){}
+        return null;
+    }
+
+    private void copyToClipboard(String label,String value){
+        android.content.ClipboardManager cm=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+        cm.setPrimaryClip(android.content.ClipData.newPlainText(label,value));
+        Toast.makeText(this,"คัดลอกแล้ว",Toast.LENGTH_SHORT).show();
     }
 
     private JSONObject mcpText(String text)throws Exception{
