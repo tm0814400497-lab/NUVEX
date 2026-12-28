@@ -138,6 +138,62 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void postAI(final String id, final String endpoint, final String apiKey, final String jsonBody) {
+            new Thread(new Runnable() {
+                @Override public void run() {
+                    int code = -1;
+                    String body = "";
+                    java.net.HttpURLConnection c = null;
+                    try {
+                        java.net.URL u = new java.net.URL(endpoint);
+                        if (!"https".equalsIgnoreCase(u.getProtocol()) || u.getHost() == null) {
+                            throw new IOException("HTTPS endpoint required");
+                        }
+                        c = (java.net.HttpURLConnection) u.openConnection();
+                        c.setRequestMethod("POST");
+                        c.setConnectTimeout(15000);
+                        c.setReadTimeout(60000);
+                        c.setDoOutput(true);
+                        c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                        c.setRequestProperty("Accept", "application/json");
+                        c.setRequestProperty("Authorization", "Bearer " + apiKey);
+                        byte[] bytes = jsonBody.getBytes("UTF-8");
+                        c.setFixedLengthStreamingMode(bytes.length);
+                        java.io.OutputStream os = c.getOutputStream();
+                        os.write(bytes);
+                        os.flush();
+                        os.close();
+                        code = c.getResponseCode();
+                        InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+                        if (in != null) {
+                            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                            byte[] buf = new byte[8192];
+                            int n;
+                            while ((n = in.read(buf)) > 0 && out.size() < 2000000) out.write(buf, 0, n);
+                            in.close();
+                            body = out.toString("UTF-8");
+                        }
+                    } catch (Exception e) {
+                        code = -1;
+                        body = e.getMessage() == null ? "Network request failed" : e.getMessage();
+                    } finally {
+                        if (c != null) c.disconnect();
+                    }
+                    final int resultCode = code;
+                    final String resultBody = body;
+                    final String js = "window.__nuvexAIResponse && window.__nuvexAIResponse("
+                            + org.json.JSONObject.quote(id) + "," + resultCode + ","
+                            + org.json.JSONObject.quote(resultBody) + ")";
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            if (web != null) web.evaluateJavascript(js, null);
+                        }
+                    });
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
         public void translate(final String id, final String text) {
             if (translator == null) {
                 translator = com.google.mlkit.nl.translate.Translation.getClient(
@@ -171,6 +227,17 @@ public class MainActivity extends Activity {
                             sendTranslation(id, "");
                         }
                     });
+        }
+
+        @JavascriptInterface
+        public void openBrowser(String url) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    android.content.Intent intent = new android.content.Intent(MainActivity.this, BrowserActivity.class);
+                    intent.putExtra("url", url);
+                    startActivityForResult(intent, 42);
+                }
+            });
         }
 
         @JavascriptInterface
@@ -306,6 +373,14 @@ public class MainActivity extends Activity {
             }
             fileCallback.onReceiveValue(result);
             fileCallback = null;
+        }
+        if (requestCode == 42 && resultCode == RESULT_OK && data != null && web != null) {
+            String capture = data.getStringExtra("nuvex_browser_capture");
+            if (capture != null && capture.startsWith("data:image/")) {
+                String js = "if(window.onNuvexBrowserCapture)window.onNuvexBrowserCapture("
+                        + org.json.JSONObject.quote(capture) + ")";
+                web.evaluateJavascript(js, null);
+            }
         }
     }
 

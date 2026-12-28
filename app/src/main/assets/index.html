@@ -53,10 +53,25 @@
 <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
 </svg>
 
+<style>
+#nuvexBrowserPanel{display:none;position:fixed;z-index:80;left:10px;right:10px;top:64px;padding:10px;border:1px solid #d9dced;border-radius:16px;background:#fff;box-shadow:0 8px 30px #18204422}
+#nuvexBrowserPanel .nbrow{display:flex;gap:6px;align-items:center}
+#nuvexBrowserPanel input{min-width:0;flex:1;padding:10px;border:1px solid #d8dbea;border-radius:10px}
+#nuvexBrowserPanel button{border:0;border-radius:9px;padding:9px 11px;background:#edf0fa;color:#20243a}
+#nuvexBrowserPanel small{display:block;color:#697089;margin-top:6px}
+#browserShot{max-width:100%;max-height:180px;display:none;margin-top:8px;border-radius:8px}
+</style>
+<section id="nuvexBrowserPanel" aria-label="NUVEX Browser AI">
+ <div class="nbrow"><input id="nuvexBrowserUrl" inputmode="url" placeholder="https://example.com" aria-label="URL เว็บไซต์"><button id="nuvexBrowserGo">ไป</button><button id="nuvexBrowserClose">ปิด</button></div>
+ <div class="nbrow" style="margin-top:7px"><button id="nuvexBrowserBack">ย้อนกลับ</button><button id="nuvexBrowserForward">ถัดไป</button><button id="nuvexBrowserReload">โหลดใหม่</button><button id="nuvexBrowserCapture">จับภาพหน้าเว็บ</button></div>
+ <small id="nuvexBrowserStatus">Browser พร้อมใช้งาน · พิมพ์คำสั่งในแชต เช่น “เปิดเว็บ https://example.com”</small>
+ <img id="browserShot" alt="ภาพหน้าจอเว็บไซต์">
+</section>
 <header>
   <button class="ic" id="menu" aria-label="เปิดรายการแชต"><svg class="i"><use href="#i-menu"/></svg></button>
   <div class="brand"><span class="logo"><svg><use href="#logo"/></svg></span></div>
   <span class="chip" id="state">พัก</span>
+  <button class="ic" id="browserbtn" aria-label="เปิด NUVEX Browser" title="เปิด Browser"><svg class="i"><use href="#i-globe"/></svg></button>
   <button class="ic" id="worldbtn" hidden aria-label="จอการทำงาน"><svg class="i"><use href="#i-globe"/></svg></button>
 </header>
 
@@ -130,6 +145,15 @@
   <div class="row"><button id="reset">ลบความรู้และสมองที่เรียนมา</button></div>
   <h3>ℹ️ เกี่ยวกับ NUVEX</h3>
   <p class="hint">ความรู้ส่วนหนึ่งมาจาก Wikipedia และโครงการวิกิในเครือ ภายใต้สัญญาอนุญาต CC BY-SA 4.0 (ดูชื่อแหล่งใต้คำตอบ) แอปค้นหลายแหล่งมาเรียบเรียง คำตอบอาจผิดพลาดได้ ควรตรวจสอบก่อนใช้กับเรื่องสำคัญ เช่น สุขภาพ กฎหมาย และการเงิน</p>
+
+  <h3>🤖 เชื่อมต่อ AI ภายนอก</h3>
+  <p class="hint">เลือกผู้ให้บริการแล้วใส่ API Key ของบริการนั้น การเชื่อมต่อนี้ใช้ API ไม่ใช่การดึงบัญชีหรือคุกกี้ล็อกอินจากเว็บไซต์</p>
+  <label>ผู้ให้บริการ <select id="aiProvider"><option value="openai">ChatGPT / OpenAI API</option><option value="gemini">Google Gemini API</option><option value="openrouter">OpenRouter</option><option value="groq">Groq</option><option value="deepseek">DeepSeek</option><option value="custom">กำหนดเอง (OpenAI-compatible)</option></select></label>
+  <label>API Endpoint <input id="aiEndpoint" type="url" value="https://api.openai.com/v1" placeholder="https://api.openai.com/v1"></label>
+  <label>ชื่อโมเดล <input id="aiModel" value="gpt-4o-mini" placeholder="ชื่อโมเดล"></label>
+  <label>API Key <input id="aiKey" type="password" autocomplete="off" placeholder="วาง API key ที่นี่ (ไม่บันทึกลงเครื่อง)"></label>
+  <div class="row"><button class="grad" id="aiConnect">เชื่อมต่อ / ทดสอบ</button><button id="aiDisconnect">ตัดการเชื่อมต่อ</button></div>
+  <p id="aiProviderStatus" class="hint">ยังไม่ได้เชื่อมต่อ AI ภายนอก · NUVEX จะใช้ระบบค้นหาเดิม</p>
 </section>
 
 <section id="world" hidden aria-label="จอติดตามการทำงาน">
@@ -166,6 +190,7 @@
 <script src="h_council.js"></script>
 <script src="h_vcore.js"></script>
 <script src="h_vision.js"></script>
+<script src="h_ai_provider.js"></script>\n<script src="browser_ai.js"></script>
 <script src="g_synth.js"></script>
 <script src="g_player.js"></script>
 </body></html>

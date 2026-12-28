@@ -69,6 +69,12 @@ async function reply(q){
   if(/^(สวัสดี|หวัดดี|ดีจ้า|ดีครับ|ดีค่ะ|hi|hello|hey)[\s!.ครับค่ะคะ]*$/i.test(q))
     return {text:"สวัสดีครับ ผมคือ NUVEX ถามเรื่องที่อยากรู้ได้เลย", think:th};
   if(typeof talkReply==="function"){ const tk=talkReply(q); if(tk) return {text:tk.text, chips:tk.chips, think:th.concat(tk.think||[])}; }
+  if(window.nuvexAI && window.nuvexAI.isReady()){
+    try{
+      const answer=await window.nuvexAI.chat(q);
+      if(answer) return {text:answer,think:th.concat(["ตอบผ่าน AI ภายนอก: "+window.nuvexAI.model()]),src:"External AI"};
+    }catch(e){ th.push("AI ภายนอกไม่พร้อม: "+(e.message||e)); }
+  }
   if(typeof searchAll==="function"){
     try{
       const r=await searchAll(q, null);
@@ -98,8 +104,13 @@ async function bootChat(){
       $("text").value=""; push({role:"u", text:q});
       busy=true; try{ $("send").disabled=true; }catch(e){}
       try{
-        const r=await reply(q);
-        push({role:"b", text:r.text, src:r.src, srcs:r.srcs, chips:r.chips});
+        const browserCommand=window.nuvexHandleBrowserCommand?window.nuvexHandleBrowserCommand(q):null;
+        if(browserCommand){
+          push({role:"b",text:browserCommand});
+        }else{
+          const r=await reply(q);
+          push({role:"b", text:r.text, src:r.src, srcs:r.srcs, chips:r.chips});
+        }
       }catch(e){ push({role:"b", text:"เกิดข้อผิดพลาด: "+(e.message||e)}); }
       busy=false; try{ $("send").disabled=false; }catch(e){}
     };

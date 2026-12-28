@@ -1,0 +1,246 @@
+package com.example.nuvex;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.*;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import android.util.Base64;
+
+/**
+ * NUVEX AI Browser: one-screen browser + ChatAI workspace.
+ * Portrait: browser above, ChatAI below. Landscape: browser left, ChatAI right.
+ */
+public class BrowserActivity extends Activity {
+    private WebView browser;
+    private EditText address, prompt, apiKey, model;
+    private TextView status, transcript;
+    private Spinner provider;
+    private LinearLayout chatLog;
+    private String endpoint = "https://api.openai.com/v1";
+    private String modelName = "gpt-4o-mini";
+    private String key = "";
+    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private boolean busy = false;
+
+    private int dp(float v){ return (int)(v*getResources().getDisplayMetrics().density+0.5f); }
+    private Button btn(String t){ Button b=new Button(this); b.setText(t); b.setTextSize(12); b.setAllCaps(false); return b; }
+    private TextView label(String t){ TextView v=new TextView(this); v.setText(t); v.setTextSize(12); v.setTextColor(Color.rgb(90,96,115)); return v; }
+
+    @Override public void onCreate(Bundle b){
+        super.onCreate(b);
+        getWindow().setStatusBarColor(Color.rgb(246,247,253));
+        getWindow().setNavigationBarColor(Color.rgb(246,247,253));
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        buildWorkspace();
+        String start=getIntent().getStringExtra("url");
+        if(start==null||start.trim().isEmpty()) start="https://www.google.com";
+        address.setText(start);
+        load(start);
+    }
+
+    private void buildWorkspace(){
+        LinearLayout root=new LinearLayout(this); root.setOrientation(isLandscape()?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL); root.setBackgroundColor(Color.rgb(246,247,253));
+        LinearLayout browserPane=new LinearLayout(this); browserPane.setOrientation(LinearLayout.VERTICAL); browserPane.setBackgroundColor(Color.WHITE);
+        LinearLayout nav=new LinearLayout(this); nav.setGravity(Gravity.CENTER_VERTICAL); nav.setPadding(dp(6),dp(4),dp(6),dp(4));
+        address=new EditText(this); address.setSingleLine(true); address.setTextSize(13); address.setHint("ค้นหาเว็บหรือใส่ URL"); address.setImeOptions(EditorInfo.IME_ACTION_GO);
+        nav.addView(address,new LinearLayout.LayoutParams(0,dp(44),1));
+        Button go=btn("ไป"); nav.addView(go);
+        browserPane.addView(nav);
+        LinearLayout tools=new LinearLayout(this); tools.setPadding(dp(4),0,dp(4),0);
+        Button back=btn("‹"), forward=btn("›"), reload=btn("↻"), capture=btn("ภาพ");
+        tools.addView(back,new LinearLayout.LayoutParams(0,dp(38),1)); tools.addView(forward,new LinearLayout.LayoutParams(0,dp(38),1));
+        tools.addView(reload,new LinearLayout.LayoutParams(0,dp(38),1)); tools.addView(capture,new LinearLayout.LayoutParams(0,dp(38),1));
+        browserPane.addView(tools);
+        status=label("NUVEX Browser พร้อมใช้งาน"); status.setPadding(dp(9),dp(3),dp(9),dp(4)); browserPane.addView(status);
+        browser=new WebView(this); browser.setBackgroundColor(Color.WHITE);
+        browser.getSettings().setJavaScriptEnabled(true); browser.getSettings().setDomStorageEnabled(true);
+        browser.getSettings().setLoadsImagesAutomatically(true); browser.getSettings().setSupportZoom(true);
+        browser.getSettings().setBuiltInZoomControls(true); browser.getSettings().setDisplayZoomControls(false);
+        android.webkit.CookieManager cm=android.webkit.CookieManager.getInstance(); cm.setAcceptCookie(true); cm.setAcceptThirdPartyCookies(browser,true);
+        browser.addJavascriptInterface(new BrowserBridge(),"NuvexBrowser");
+        browser.setWebChromeClient(new WebChromeClient());
+        browser.setWebViewClient(new WebViewClient(){
+            @Override public void onPageStarted(WebView v,String u,Bitmap icon){ address.setText(u); status.setText("กำลังเปิด "+u); }
+            @Override public void onPageFinished(WebView v,String u){ address.setText(u); status.setText("พร้อม · "+u); }
+            @Override public boolean shouldOverrideUrlLoading(WebView v,String u){
+                Uri x=Uri.parse(u); String s=x.getScheme();
+                return !("http".equalsIgnoreCase(s)||"https".equalsIgnoreCase(s));
+            }
+        });
+        browserPane.addView(browser,new LinearLayout.LayoutParams(-1,0,1));
+        go.setOnClickListener(v->loadAddress()); address.setOnEditorActionListener((v,a,e)->{loadAddress();return true;});
+        back.setOnClickListener(v->{if(browser.canGoBack())browser.goBack();});
+        forward.setOnClickListener(v->{if(browser.canGoForward())browser.goForward();});
+        reload.setOnClickListener(v->browser.reload()); capture.setOnClickListener(v->askAIAboutPage());
+
+        LinearLayout aiPane=new LinearLayout(this); aiPane.setOrientation(LinearLayout.VERTICAL); aiPane.setPadding(dp(9),dp(7),dp(9),dp(7)); aiPane.setBackgroundColor(Color.rgb(248,249,253));
+        LinearLayout heading=new LinearLayout(this); heading.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title=new TextView(this); title.setText("NUVEX · ChatAI"); title.setTextColor(Color.rgb(31,37,58)); title.setTextSize(16); title.setTypeface(null,1);
+        heading.addView(title,new LinearLayout.LayoutParams(0,dp(34),1));
+        Button settings=btn("AI Model"); heading.addView(settings); Button close=btn("ปิด"); heading.addView(close); aiPane.addView(heading);
+        TextView hint=label("สั่งให้ AI อ่านและช่วยควบคุมเว็บไซต์ในหน้าต่างเดียวกัน"); aiPane.addView(hint);
+        ScrollView scroll=new ScrollView(this); chatLog=new LinearLayout(this); chatLog.setOrientation(LinearLayout.VERTICAL); chatLog.setPadding(dp(3),dp(5),dp(3),dp(5));
+        addMessage("NUVEX","เปิดเว็บไซต์แล้วพิมพ์คำสั่งได้ เช่น “สรุปหน้านี้”, “ค้นหาคำว่า…”, “คลิกลิงก์…”");
+        scroll.addView(chatLog); aiPane.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout entry=new LinearLayout(this); entry.setGravity(Gravity.CENTER_VERTICAL);
+        prompt=new EditText(this); prompt.setTextSize(14); prompt.setMinLines(1); prompt.setMaxLines(3); prompt.setHint("สั่งงานเว็บไซต์หรือถาม AI…"); prompt.setImeOptions(EditorInfo.IME_ACTION_SEND);
+        entry.addView(prompt,new LinearLayout.LayoutParams(0,dp(48),1)); Button send=btn("ส่ง"); entry.addView(send); aiPane.addView(entry);
+        send.setOnClickListener(v->sendPrompt()); prompt.setOnEditorActionListener((v,a,e)->{sendPrompt();return true;});
+        settings.setOnClickListener(v->showAISettings()); close.setOnClickListener(v->finish());
+
+        boolean landscape=isLandscape();
+        if(landscape){
+            root.addView(browserPane,new LinearLayout.LayoutParams(0,-1,0.62f));
+            root.addView(aiPane,new LinearLayout.LayoutParams(0,-1,0.38f));
+        }else{
+            root.addView(browserPane,new LinearLayout.LayoutParams(-1,0,0.60f));
+            root.addView(aiPane,new LinearLayout.LayoutParams(-1,0,0.40f));
+        }
+        setContentView(root);
+    }
+    private boolean isLandscape(){ return getResources().getConfiguration().orientation==2; }
+    private void addMessage(String who,String text){
+        TextView t=new TextView(this); t.setText(who+"\n"+text); t.setTextSize(13); t.setTextColor(Color.rgb(35,40,58));
+        t.setBackgroundColor(who.equals("คุณ")?Color.rgb(232,237,251):Color.WHITE);
+        t.setPadding(dp(10),dp(8),dp(10),dp(8)); LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2); lp.setMargins(0,dp(3),0,dp(3)); chatLog.addView(t,lp);
+    }
+    private void loadAddress(){ load(address.getText().toString()); }
+    private void load(String raw){
+        String u=raw.trim(); if(u.isEmpty())return;
+        if(!u.matches("(?i)^https?://.*")) u=u.contains(" ")?"https://www.google.com/search?q="+Uri.encode(u):"https://"+u;
+        Uri p=Uri.parse(u);
+        if(p.getHost()==null||!("https".equalsIgnoreCase(p.getScheme())||"http".equalsIgnoreCase(p.getScheme()))){status.setText("URL ไม่ถูกต้อง");return;}
+        browser.loadUrl(u);
+    }
+    private void showAISettings(){
+        LinearLayout box=new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); box.setPadding(dp(12),dp(8),dp(12),dp(4));
+        provider=new Spinner(this);
+        String[] names={"OpenAI / ChatGPT API","Google Gemini API","OpenRouter","Groq","DeepSeek","Custom OpenAI-compatible"};
+        provider.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,names)); box.addView(provider);
+        EditText ep=new EditText(this); ep.setSingleLine(true); ep.setHint("API Endpoint"); ep.setText(endpoint); box.addView(ep);
+        model=new EditText(this); model.setSingleLine(true); model.setHint("Model ID"); model.setText(modelName); box.addView(model);
+        apiKey=new EditText(this); apiKey.setSingleLine(true); apiKey.setHint("API Key (เก็บไว้ในหน่วยความจำขณะเปิดหน้านี้)"); apiKey.setInputType(129); box.addView(apiKey);
+        provider.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
+            public void onNothingSelected(android.widget.AdapterView<?> p){}
+            public void onItemSelected(android.widget.AdapterView<?> p,View v,int pos,long id){
+                String[] eps={"https://api.openai.com/v1","https://generativelanguage.googleapis.com/v1beta/openai","https://openrouter.ai/api/v1","https://api.groq.com/openai/v1","https://api.deepseek.com/v1",""};
+                String[] ms={"gpt-4o-mini","gemini-2.5-flash","","","",""};
+                ep.setText(eps[pos]); if(!ms[pos].isEmpty())model.setText(ms[pos]);
+            }
+        });
+        new AlertDialog.Builder(this).setTitle("เชื่อมต่อ AI Model").setView(box)
+            .setPositiveButton("บันทึก", (d,w)->{
+                endpoint=ep.getText().toString().trim(); modelName=model.getText().toString().trim(); key=apiKey.getText().toString().trim();
+                addMessage("ระบบ",key.isEmpty()?"ยังไม่ได้ใส่ API Key":"ตั้งค่า "+modelName+" แล้ว (คีย์อยู่ในหน่วยความจำของหน้านี้)");
+            }).setNegativeButton("ยกเลิก",null).show();
+    }
+    private void sendPrompt(){
+        if(busy)return; String q=prompt.getText().toString().trim(); if(q.isEmpty())return; prompt.setText(""); addMessage("คุณ",q);
+        if(key.isEmpty()){addMessage("NUVEX","กรุณากด AI Model แล้วเลือกผู้ให้บริการ ใส่ API Key และชื่อโมเดลก่อนครับ");return;}
+        busy=true; worker.execute(()->{
+            try{
+                String page=readPageText();
+                String answer=askModel(q,page,null);
+                JSONObject action=null;
+                try{
+                    String raw=answer.trim(); int a=raw.indexOf("{"), z=raw.lastIndexOf("}");
+                    if(a>=0&&z>a)action=new JSONObject(raw.substring(a,z+1));
+                }catch(Exception ignored){}
+                if(action!=null && action.has("action")){
+                    String result=executeAction(action);
+                    answer=action.optString("message","ดำเนินการบนเว็บไซต์แล้ว")+"\n"+result;
+                }
+                final String out=answer;
+                runOnUiThread(()->{addMessage("NUVEX",out);busy=false;});
+            }catch(Exception e){final String err=e.getMessage()==null?"เชื่อมต่อ AI ไม่สำเร็จ":e.getMessage();runOnUiThread(()->{addMessage("ระบบ",err);busy=false;});}
+        });
+    }
+    private String readPageText() throws Exception {
+        final Object lock=new Object(); final String[] result={""}; final boolean[] done={false};
+        runOnUiThread(()->browser.evaluateJavascript("(function(){return document.body?document.body.innerText.slice(0,10000):''})()",v->{synchronized(lock){result[0]=v==null?"":v;done[0]=true;lock.notifyAll();}}));
+        synchronized(lock){if(!done[0])lock.wait(4000);} return result[0];
+    }
+    private String askModel(String q,String page,String image) throws Exception{
+        String system="You are NUVEX Browser Agent. You can inspect the current web page and help the user. If a browser action is requested, return ONLY one JSON object: {\"action\":\"click_text|type|scroll|open|back|forward|reload|none\",\"text\":\"...\",\"url\":\"...\",\"message\":\"Thai status\"}. click_text clicks a visible element by its displayed text. type fills the first visible text input or textarea with text. scroll uses text as direction up/down. open uses url. Never submit payments, purchases, account deletion, security changes, or other consequential actions. Ask the user instead. If no action is needed, answer normally in Thai. Page text follows.";
+        JSONArray messages=new JSONArray();
+        messages.put(new JSONObject().put("role","system").put("content",system+"\nPAGE TEXT:\n"+page));
+        JSONObject user=new JSONObject().put("role","user");
+        if(image!=null){
+            JSONArray parts=new JSONArray(); parts.put(new JSONObject().put("type","text").put("text",q));
+            parts.put(new JSONObject().put("type","image_url").put("image_url",new JSONObject().put("url",image)));
+            user.put("content",parts);
+        }else user.put("content",q);
+        messages.put(user);
+        JSONObject body=new JSONObject().put("model",modelName).put("messages",messages).put("temperature",0.2);
+        HttpURLConnection c=(HttpURLConnection)new URL(endpoint.replaceAll("/+$","")+"/chat/completions").openConnection();
+        c.setRequestMethod("POST"); c.setConnectTimeout(15000); c.setReadTimeout(60000); c.setDoOutput(true);
+        c.setRequestProperty("Content-Type","application/json"); c.setRequestProperty("Authorization","Bearer "+key);
+        OutputStream os=c.getOutputStream(); os.write(body.toString().getBytes("UTF-8")); os.close();
+        int code=c.getResponseCode(); InputStream in=code>=400?c.getErrorStream():c.getInputStream();
+        ByteArrayOutputStream out=new ByteArrayOutputStream(); if(in!=null){byte[] b=new byte[8192];int n;while((n=in.read(b))>0&&out.size()<1000000)out.write(b,0,n);in.close();}
+        String raw=out.toString("UTF-8"); c.disconnect();
+        JSONObject response=new JSONObject(raw);
+        if(code<200||code>=300)throw new Exception(response.optJSONObject("error")!=null?response.optJSONObject("error").optString("message","HTTP "+code):"HTTP "+code);
+        return response.getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content","");
+    }
+    private String executeAction(JSONObject a) throws Exception{
+        String action=a.optString("action","none"), text=a.optString("text",""), url=a.optString("url","");
+        String js;
+        if("open".equals(action)){runOnUiThread(()->load(url));return "เปิด "+url;}
+        if("back".equals(action)){runOnUiThread(()->{if(browser.canGoBack())browser.goBack();});return "ย้อนกลับแล้ว";}
+        if("forward".equals(action)){runOnUiThread(()->{if(browser.canGoForward())browser.goForward();});return "ไปข้างหน้าแล้ว";}
+        if("reload".equals(action)){runOnUiThread(()->browser.reload());return "โหลดหน้าใหม่แล้ว";}
+        if("scroll".equals(action)){js="window.scrollBy({top:"+(text.equalsIgnoreCase("up")?-650:650)+",behavior:'smooth'});'scrolled'";}
+        else if("click_text".equals(action)){js="(function(){let t="+JSONObject.quote(text)+".toLowerCase();let es=[...document.querySelectorAll('a,button,[role=button],input[type=button],input[type=submit]')];let e=es.find(x=>(x.innerText||x.value||x.getAttribute('aria-label')||'').trim().toLowerCase().includes(t));if(e){e.click();return 'clicked';}return 'ไม่พบปุ่มหรือลิงก์ข้อความนี้';})()";}
+        else if("type".equals(action)){js="(function(){let e=[...document.querySelectorAll('input:not([type=hidden]),textarea,[contenteditable=true]')].find(x=>x.offsetWidth&&x.offsetHeight&&!x.disabled);if(!e)return 'ไม่พบช่องกรอกข้อความ';e.focus();let v="+JSONObject.quote(text)+";if(e.isContentEditable)e.innerText=v;else{let p=Object.getPrototypeOf(e),d=Object.getOwnPropertyDescriptor(p,'value');if(d&&d.set)d.set.call(e,v);else e.value=v;}e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));return 'พิมพ์ข้อความแล้ว (ยังไม่กดส่ง)';})()";}
+        else return "ไม่มีคำสั่งควบคุมหน้าเว็บ";
+        final String script=js; final Object lock=new Object(); final String[] result={""}; final boolean[] done={false};
+        runOnUiThread(()->browser.evaluateJavascript(script,v->{synchronized(lock){result[0]=v==null?"":v;done[0]=true;lock.notifyAll();}}));
+        synchronized(lock){if(!done[0])lock.wait(5000);} return result[0];
+    }
+    private void askAIAboutPage(){
+        if(key.isEmpty()){addMessage("NUVEX","ตั้งค่า AI Model ก่อน แล้วกดจับภาพอีกครั้งครับ");return;}
+        busy=true; worker.execute(()->{
+            try{
+                final Bitmap[] shot={null}; final Object lock=new Object(); final boolean[] done={false};
+                runOnUiThread(()->{int w=browser.getWidth(),h=browser.getHeight();if(w>0&&h>0){shot[0]=Bitmap.createBitmap(w,h,Bitmap.Config.RGB_565);browser.draw(new Canvas(shot[0]));}synchronized(lock){done[0]=true;lock.notifyAll();}});
+                synchronized(lock){if(!done[0])lock.wait(4000);}
+                if(shot[0]==null)throw new Exception("จับภาพหน้าเว็บไม่ได้");
+                ByteArrayOutputStream out=new ByteArrayOutputStream();shot[0].compress(Bitmap.CompressFormat.JPEG,55,out);shot[0].recycle();
+                String data="data:image/jpeg;base64,"+Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP);
+                String answer=askModel("วิเคราะห์ภาพหน้าเว็บไซต์นี้ บอกว่ามีอะไรและผู้ใช้ควรทำอย่างไร",readPageText(),data);
+                runOnUiThread(()->{addMessage("NUVEX",answer);busy=false;});
+            }catch(Exception e){runOnUiThread(()->{addMessage("ระบบ",e.getMessage());busy=false;});}
+        });
+    }
+    public class BrowserBridge {
+        @JavascriptInterface public void open(String url){runOnUiThread(()->load(url));}
+        @JavascriptInterface public void back(){runOnUiThread(()->{if(browser.canGoBack())browser.goBack();});}
+        @JavascriptInterface public void forward(){runOnUiThread(()->{if(browser.canGoForward())browser.goForward();});}
+        @JavascriptInterface public void reload(){runOnUiThread(()->browser.reload());}
+    }
+    @Override public void onBackPressed(){if(browser!=null&&browser.canGoBack())browser.goBack();else super.onBackPressed();}
+    @Override protected void onPause(){super.onPause();try{android.webkit.CookieManager.getInstance().flush();}catch(Exception ignored){}}
+    @Override protected void onDestroy(){worker.shutdownNow();if(browser!=null){browser.stopLoading();browser.destroy();}super.onDestroy();}
+}
