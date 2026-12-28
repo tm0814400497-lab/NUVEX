@@ -17,6 +17,12 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.ByteBuffer;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.util.Base64;
+import javax.imageio.ImageIO;
+import org.lwjgl.opengl.GL11;
 import java.time.Duration;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -97,6 +103,7 @@ public final class NuvexCraftClient implements ClientModInitializer {
                 if (a.has("yaw")) p.setYaw(a.get("yaw").getAsFloat());
                 if (a.has("pitch")) p.setPitch(Math.max(-90f, Math.min(90f, a.get("pitch").getAsFloat())));
             }
+            case "capture_screen" -> captureAndUpload(client);
             case "break_block" -> {
                 if (client.crosshairTarget instanceof BlockHitResult hit && client.interactionManager != null)
                     client.interactionManager.attackBlock(hit.getBlockPos(), hit.getSide());
@@ -106,6 +113,66 @@ public final class NuvexCraftClient implements ClientModInitializer {
                     client.interactionManager.interactBlock(p, Hand.MAIN_HAND, hit);
             }
             default -> { }
+        }
+    }
+
+
+    /** Capture the current game framebuffer on the Minecraft client thread and upload a JPEG. */
+    private static void captureAndUpload(MinecraftClient client) {
+        try {
+            var framebuffer = client.getFramebuffer();
+            int width = framebuffer.textureWidth;
+            int height = framebuffer.textureHeight;
+            if (width <= 0 || height <= 0) return;
+
+            framebuffer.beginRead();
+            ByteBuffer pixels = ByteBuffer.allocateDirect(width * height * 4);
+            int oldAlignment = GL11.glGetInteger(GL11.GL_PACK_ALIGNMENT);
+            try {
+                GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, 1);
+                GL11.glReadPixels(0, 0, width, height, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
+            } finally {
+                GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, oldAlignment);
+                framebuffer.endRead();
+            }
+            pixels.rewind();
+
+            int scale = Math.max(1, (int)Math.ceil(Math.max(width / 960.0, height / 540.0)));
+            int outWidth = Math.max(1, width / scale);
+            int outHeight = Math.max(1, height / scale);
+            BufferedImage raw = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    int i = (y * width + x) * 4;
+                    int red = pixels.get(i) & 0xff;
+                    int green = pixels.get(i + 1) & 0xff;
+                    int blue = pixels.get(i + 2) & 0xff;
+                    raw.setRGB(x, height - 1 - y, (red << 16) | (green << 8) | blue);
+                }
+            }
+            BufferedImage output = raw;
+            if (outWidth != width || outHeight != height) {
+                output = new BufferedImage(outWidth, outHeight, BufferedImage.TYPE_INT_RGB);
+                var graphics = output.createGraphics();
+                graphics.drawImage(raw, 0, 0, outWidth, outHeight, null);
+                graphics.dispose();
+                raw.flush();
+            }
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            ImageIO.write(output, "jpg", bytes);
+            output.flush();
+
+            JsonObject payload = new JsonObject();
+            payload.addProperty("mimeType", "image/jpeg");
+            payload.addProperty("width", outWidth);
+            payload.addProperty("height", outHeight);
+            payload.addProperty("data", Base64.getEncoder().encodeToString(bytes.toByteArray()));
+            IO.execute(() -> {
+                try { request("POST", "/bridge/screenshot", payload); }
+                catch (Exception ignored) { }
+            });
+        } catch (Exception ignored) {
+            // A screenshot failure must not interrupt the Minecraft render/tick loop.
         }
     }
 
