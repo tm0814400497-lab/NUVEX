@@ -261,11 +261,12 @@ public class BrowserActivity extends Activity {
                     if(!"localhost".equals(ip))break;
                 }
             }catch(Exception ignored){}
-            String details="MCP Server ทำงานแล้ว\n\nEndpoint: http://"+ip+":8765/mcp\nToken: "+mcpToken+"\n\nAI Client ต้องรองรับ MCP แบบ Streamable HTTP และอยู่ในเครือข่ายเดียวกันกับโทรศัพท์\n\nอย่าเผยแพร่ Token นี้ให้ผู้อื่น";
+            final String serverIp=ip;
+            String details="MCP Server ทำงานแล้ว\n\nEndpoint: http://"+serverIp+":8765/mcp\nToken: "+mcpToken+"\n\nAI Client ต้องรองรับ MCP แบบ Streamable HTTP และอยู่ในเครือข่ายเดียวกันกับโทรศัพท์\n\nอย่าเผยแพร่ Token นี้ให้ผู้อื่น";
             TextView info=new TextView(this);info.setText(details);info.setTextIsSelectable(true);info.setPadding(dp(18),dp(12),dp(18),dp(12));
             new AlertDialog.Builder(this).setTitle("NUVEX MCP Server").setView(info)
                 .setPositiveButton("คัดลอกการตั้งค่า",(d,w)->{
-                    String cfg="Endpoint: http://"+ip+":8765/mcp\nAuthorization: Bearer "+mcpToken;
+                    String cfg="Endpoint: http://"+serverIp+":8765/mcp\nAuthorization: Bearer "+mcpToken;
                     android.content.ClipboardManager cm=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
                     cm.setPrimaryClip(android.content.ClipData.newPlainText("NUVEX MCP",cfg));
                     Toast.makeText(this,"คัดลอกแล้ว",Toast.LENGTH_SHORT).show();
