@@ -7,9 +7,19 @@ import java.util.UUID;
 /** Thread-safe command queue and latest state shared by MCP and the Fabric client mod. */
 public final class GameBridge {
     private static final JSONArray QUEUE = new JSONArray();
-    private static JSONObject latestState = new JSONObject().put("connected", false);
+    private static JSONObject latestState = initialState();
     private static long lastSeen = 0L;
     private GameBridge() {}
+
+    private static JSONObject initialState() {
+        JSONObject state = new JSONObject();
+        try {
+            state.put("connected", false);
+        } catch (org.json.JSONException ignored) {
+            // JSONObject is empty by default; keep startup safe if initialization fails.
+        }
+        return state;
+    }
 
     public static synchronized JSONObject call(String name, JSONObject args) throws Exception {
         if (args == null) args = new JSONObject();
