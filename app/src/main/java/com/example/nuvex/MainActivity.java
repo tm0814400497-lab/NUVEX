@@ -179,7 +179,7 @@ public class MainActivity extends Activity {
                 @Override public void run() {
                     android.content.Intent intent = new android.content.Intent(MainActivity.this, BrowserActivity.class);
                     intent.putExtra("url", url);
-                    startActivity(intent);
+                    startActivityForResult(intent, 42);
                 }
             });
         }
@@ -317,6 +317,14 @@ public class MainActivity extends Activity {
             }
             fileCallback.onReceiveValue(result);
             fileCallback = null;
+        }
+        if (requestCode == 42 && resultCode == RESULT_OK && data != null && web != null) {
+            String capture = data.getStringExtra("nuvex_browser_capture");
+            if (capture != null && capture.startsWith("data:image/")) {
+                String js = "if(window.onNuvexBrowserCapture)window.onNuvexBrowserCapture("
+                        + org.json.JSONObject.quote(capture) + ")";
+                web.evaluateJavascript(js, null);
+            }
         }
     }
 
