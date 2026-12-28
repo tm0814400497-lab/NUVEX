@@ -1,0 +1,49 @@
+# NUVEX CRAFT AI — Integrated Vanilla Minecraft Plan
+
+## Product decision
+
+NUVEX CRAFT AI is the single Android application. The target experience is:
+
+1. Open NUVEX CRAFT AI.
+2. Choose a supported, lightweight Minecraft Java version.
+3. Download the official game files and a compatible Java runtime into NUVEX app-private storage.
+4. Show real download progress, downloaded bytes, total bytes, and verification status.
+5. Press PLAY to render Minecraft inside the NUVEX application.
+6. Let the AI observe rendered frames and control the game through Android-side input injection. The vanilla game profile must not require Fabric, Forge, or a gameplay mod.
+
+## Important implementation constraints
+
+- Do not bundle Minecraft game assets or distribute Mojang/Microsoft proprietary files in the APK. Download them through a launcher flow after the user authenticates with an account entitled to play.
+- Do not fake progress. Progress must be driven by actual download byte callbacks and file verification.
+- Keep downloaded files in app-private storage and reuse verified files on later launches.
+- Do not use a second installed launcher app as the final product architecture.
+- Do not write a replacement Minecraft engine. Integrate a launcher/runtime that is licensed for reuse and capable of running vanilla profiles.
+- MojoLauncher is currently an Android application module, not a drop-in library. Its Gradle configuration, native components, manifest, assets, services, storage provider, and activity lifecycle must be integrated deliberately before changing it into an embedded module.
+- MojoLauncher is LGPL-3.0. Preserve its license and notices and satisfy the corresponding-source/relinking requirements before distributing a combined APK.
+- The existing NUVEX Fabric Bridge is not the target control path for the vanilla profile. Keep it isolated as an optional experiment; do not make vanilla gameplay depend on it.
+- For no-mod control, implement vision capture from the in-app render surface plus an input adapter that sends normal key, mouse-look, and touch events to the game surface. Do not claim internal world-state access when only screen vision is available.
+
+## Version selection
+
+Do not hard-code “the oldest version.” Select a stable older Java Edition release only after checking:
+- Android Java runtime compatibility,
+- MojoLauncher renderer/runtime support,
+- authentication and asset-download support,
+- expected device memory and graphics load.
+
+The selected version must be visible to the user before download. The launcher should support changing versions later without downloading duplicate shared assets.
+
+## Delivery milestones
+
+1. **Launcher integration spike:** convert or adapt the MojoLauncher app module for in-process use inside the NUVEX APK; preserve its native build and licensing requirements.
+2. **Vanilla installer:** version selection, account authentication, official metadata/assets/libraries download, Java runtime setup, byte-accurate progress, checksum verification, resumable downloads, and app-private storage.
+3. **Embedded game screen:** launch vanilla Minecraft in the NUVEX activity/task and render in the NUVEX screen.
+4. **AI vision and input:** capture frames from the render surface and route bounded, authorized input actions to the game.
+5. **Optimization and verification:** profile memory/CPU/GPU, throttle vision sampling, and test install/relaunch/offline behavior.
+
+## Current status (2026-12-28)
+
+- A separate MojoLauncher APK has previously been built and user-tested, but it is not the required single-app integration.
+- The current NUVEX Android APK workflow succeeds, but that APK still contains the earlier launcher handoff prototype.
+- The recent Fabric Bridge build failed; its status must be resolved separately. Vanilla gameplay must not depend on that mod.
+- No integrated vanilla installer or embedded Minecraft runtime is claimed complete yet.
