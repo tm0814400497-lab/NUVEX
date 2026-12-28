@@ -47,25 +47,39 @@ public final class BrowserMcpServer {
     }
     private void handle(Socket client){
         try(Socket c=client){
-            InputStream in=c.getInputStream(); OutputStream out=c.getOutputStream();
-            BufferedReader reader=new BufferedReader(new InputStreamReader(in,"UTF-8"));
-            String line=reader.readLine(); if(line==null)return;
-            String[] first=line.split(" ");
-            String method=first.length>0?first[0]:"";
-            int length=0; String auth="";
-            while((line=reader.readLine())!=null&&!line.isEmpty()){
-                int p=line.indexOf(':'); if(p<0)continue;
-                String k=line.substring(0,p).trim().toLowerCase();
-                String v=line.substring(p+1).trim();
-                if(k.equals("content-length")) length=Integer.parseInt(v);
-                if(k.equals("authorization")) auth=v;
+            InputStream in=new BufferedInputStream(c.getInputStream());
+            OutputStream out=c.getOutputStream();
+            ByteArrayOutputStream headerBytes=new ByteArrayOutputStream();
+            int state=0, ch;
+            while(headerBytes.size()<16384 && (ch=in.read())!=-1){
+                headerBytes.write(ch);
+                if((state==0&&ch==13)||(state==2&&ch==13))state++;
+                else if((state==1&&ch==10)||(state==3&&ch==10))state++;
+                else state=(ch==13?1:0);
+                if(state==4)break;
             }
-            if(!("Bearer "+token).equals(auth)){ send(out,401,new JSONObject().put("error","Unauthorized")); return; }
-            if(!"POST".equalsIgnoreCase(method)){ send(out,405,new JSONObject().put("error","Use POST")); return; }
-            if(length<0||length>1024*1024){send(out,413,new JSONObject().put("error","Request too large"));return;}
-            char[] chars=new char[length]; int got=0;
-            while(got<length){int n=reader.read(chars,got,length-got);if(n<0)break;got+=n;}
-            JSONObject req=new JSONObject(new String(chars,0,got));
+            if(state!=4) return;
+            String headerText=headerBytes.toString("ISO-8859-1");
+            String[] lines=headerText.split("\\r\\n");
+            String[] first=lines[0].split(" ");
+            String method=first.length>0?first[0]:"";
+            String path=first.length>1?first[1]:"";
+            int length=0; String auth="";
+            for(int i=1;i<lines.length;i++){
+                int p=lines[i].indexOf(':'); if(p<0)continue;
+                String k=lines[i].substring(0,p).trim().toLowerCase();
+                String v=lines[i].substring(p+1).trim();
+                if(k.equals("content-length"))length=Integer.parseInt(v);
+                if(k.equals("authorization"))auth=v;
+            }
+            if(!"/mcp".equals(path)){send(out,404,new JSONObject().put("error","Not found"));return;}
+            if(!("Bearer "+token).equals(auth)){send(out,401,new JSONObject().put("error","Unauthorized"));return;}
+            if(!"POST".equalsIgnoreCase(method)){send(out,405,new JSONObject().put("error","Use POST"));return;}
+            if(length<=0||length>1024*1024){send(out,413,new JSONObject().put("error","Invalid request size"));return;}
+            byte[] body=new byte[length]; int got=0;
+            while(got<length){int n=in.read(body,got,length-got);if(n<0)break;got+=n;}
+            if(got!=length){send(out,400,new JSONObject().put("error","Incomplete request"));return;}
+            JSONObject req=new JSONObject(new String(body,"UTF-8"));
             String m=req.optString("method","");
             Object id=req.opt("id");
             if(id==null||id==JSONObject.NULL){sendEmpty(out,202);return;}
