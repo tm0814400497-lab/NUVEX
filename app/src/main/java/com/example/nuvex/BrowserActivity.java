@@ -385,7 +385,11 @@ public class BrowserActivity extends Activity {
     private JSONObject mcpText(String text)throws Exception{
         return new JSONObject().put("content",new JSONArray().put(new JSONObject().put("type","text").put("text",text)));
     }
-    private JSONObject handleMcpTool(String name,JSONObject args)throws Exception{\n        setBrowserLocked(true);\n        try{return handleMcpToolUnlocked(name,args);}finally{setBrowserLocked(false);}\n    }\n    private JSONObject handleMcpToolUnlocked(String name,JSONObject args)throws Exception{
+    private JSONObject handleMcpTool(String name,JSONObject args)throws Exception{
+        setBrowserLocked(true);
+        try{return handleMcpToolUnlocked(name,args);}finally{setBrowserLocked(false);}
+    }
+    private JSONObject handleMcpToolUnlocked(String name,JSONObject args)throws Exception{
         if("browser_read_page".equals(name)){
             return mcpText("URL: "+browser.getUrl()+"\n\n"+readPageText());
         }
