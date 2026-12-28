@@ -30,6 +30,11 @@ public class McpServer extends NanoHTTPD {
                 GameBridge.updateState(new JSONObject(body.getOrDefault("postData", "{}")));
                 return json(new JSONObject().put("ok", true));
             }
+            if ("/bridge/preview".equals(session.getUri())) {
+                if (session.getMethod() != Method.GET)
+                    return newFixedLengthResponse(Response.Status.METHOD_NOT_ALLOWED, "application/json", "{}");
+                return json(GameBridge.latestScreenshotSnapshot());
+            }
             if ("/bridge/screenshot".equals(session.getUri())) {
                 if (session.getMethod() != Method.POST)
                     return newFixedLengthResponse(Response.Status.METHOD_NOT_ALLOWED, "application/json", "{}");
