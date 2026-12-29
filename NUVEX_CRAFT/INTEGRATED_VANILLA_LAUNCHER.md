@@ -47,3 +47,18 @@ The selected version must be visible to the user before download. The launcher s
 - The current NUVEX Android APK workflow succeeds, but that APK still contains the earlier launcher handoff prototype.
 - The recent Fabric Bridge build failed; its status must be resolved separately. Vanilla gameplay must not depend on that mod.
 - No integrated vanilla installer or embedded Minecraft runtime is claimed complete yet.
+
+
+## Architecture findings verified from upstream source
+
+- MojoLauncher is an Android application module (app_mojo), not a reusable Android library dependency. Its manifest declares its own MojoApplication, launcher activities, game activity, foreground services, document provider, resources, and native runtime integration.
+- MojoLauncher currently assigns separate Android processes to the launcher (:launcher), game (:game), GUI installer (:gui_installer), and game service (:game). These are processes inside one installed Android application package; they are not separate APKs. A NUVEX single-APK product can retain internal process isolation if required for stability, while presenting one app and one user-facing screen.
+- A correct integration therefore needs to use the MojoLauncher application as the runtime foundation and merge NUVEX UI/AI services into that package, rather than trying to add the Mojo application module as a normal dependency of the current NUVEX application module.
+- The current NUVEX Android module still has package-visibility declarations and a PLAY handoff that launches the separate git.artdeell.mjlaunch package. This is explicitly a prototype and must be replaced in the integrated product.
+- The MojoLauncher source contains downloader components and game/render activities. The integration must reuse its official version/asset download and launch lifecycle rather than implementing an incomplete parallel downloader.
+
+## Latest CI verification
+
+- The APK workflow triggered by this planning commit completed successfully (run 52288079468, artifact nuvex-craft-debug-apk, SHA-256 06cbfee59fbba7dd874b06533e63a02fd68be52005224cf91f15a0268deb65ba). This verifies only that the current NUVEX prototype compiles; it does not verify integrated Minecraft.
+- The earlier Fabric Bridge workflow run 52286753226 failed at the Gradle build step and produced no artifact. The vanilla no-mod architecture does not depend on this Fabric mod, so it should not block the vanilla launcher milestone.
+- No end-to-end single-app Minecraft download, install, embedded launch, or AI-control test has passed yet.
