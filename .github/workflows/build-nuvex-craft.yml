@@ -1,7 +1,7 @@
 name: Build NUVEX CRAFT APK
 on:
   push:
-    branches: [ "feature/nuvex-craft-mcp" ]
+    branches: [ "feature/nuvex-craft-mcp", "feature/nuvex-craft-single-app" ]
     paths:
       - "NUVEX_CRAFT/**"
       - ".github/workflows/build-nuvex-craft.yml"
@@ -32,20 +32,20 @@ jobs:
           fi
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
           yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865" "cmake;3.22.1"
       - uses: gradle/actions/setup-gradle@v4
       - name: Build debug APK
         run: |
           cd NUVEX_CRAFT
-          gradle --no-daemon assembleDebug
+          gradle --no-daemon assembleFullDebug
       - name: Verify APK output
         shell: bash
         run: |
-          test -s NUVEX_CRAFT/android-app/app/build/outputs/apk/debug/app-debug.apk
+          test -s NUVEX_CRAFT/mojo-launcher/app_mojo/build/outputs/apk/full/debug/app-mojo-full-debug.apk
           ls -lh NUVEX_CRAFT/android-app/app/build/outputs/apk/debug/app-debug.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: nuvex-craft-debug-apk
-          path: NUVEX_CRAFT/android-app/app/build/outputs/apk/debug/app-debug.apk
+          path: NUVEX_CRAFT/mojo-launcher/app_mojo/build/outputs/apk/full/debug/app-mojo-full-debug.apk
           if-no-files-found: error
