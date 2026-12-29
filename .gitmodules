@@ -1,0 +1,4 @@
+[submodule "NUVEX_CRAFT/mojo-launcher"]
+	path = NUVEX_CRAFT/mojo-launcher
+	url = https://github.com/MojoLauncher/MojoLauncher.git
+	branch = v3_openjdk
