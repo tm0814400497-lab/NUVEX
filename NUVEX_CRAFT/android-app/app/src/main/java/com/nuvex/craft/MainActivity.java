@@ -5,7 +5,6 @@ import android.os.Bundle;
 import android.content.ClipboardManager;
 import android.content.ClipData;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.graphics.Color;
 import android.graphics.Bitmap;
@@ -28,11 +27,6 @@ import java.util.concurrent.Executors;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
-    private static final String JAVA_LAUNCHER_URL = "https://github.com/MojoLauncher/MojoLauncher/releases";
-    private static final String[] LAUNCHER_PACKAGES = {
-        "git.artdeell.mjlaunch",
-        "git.artdeell.mjlaunch.debug"
-    };
     private McpServer server;
     private TextView state, address, secret, launcherState;
     private ImageView screenshotView;
@@ -70,30 +64,25 @@ public class MainActivity extends Activity {
         root.addView(title);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("MINECRAFT JAVA  •  FABRIC  •  AI CONTROL");
+        subtitle.setText("MINECRAFT JAVA  •  SINGLE APP  •  AI READY");
         subtitle.setTextColor(Color.rgb(145, 190, 220));
         subtitle.setGravity(Gravity.CENTER);
         subtitle.setPadding(0, 5, 0, 14);
         root.addView(subtitle);
 
         heading(root, "01  MINECRAFT JAVA");
-        launcherState = addLine(root, "Launcher: checking installation…");
-        refreshLauncherStatus();
+        launcherState = addLine(root, "Launcher: built into NUVEX CRAFT AI");
         TextView setupInfo = addLine(root,
-            "NUVEX opens the installed MJLauncher. Sign in with an account that owns Minecraft, then choose or install your game version inside the launcher. Minecraft files are not bundled in this APK.");
+            "Minecraft Java installation and runtime are managed by the built-in MojoLauncher engine. Sign in with an account that owns Minecraft, then select a version and download it. Game files are stored locally in the app-managed launcher storage.");
         setupInfo.setTextSize(12);
-        Button play = button(root, "PLAY  •  OPEN MINECRAFT LAUNCHER");
+        Button play = button(root, "OPEN BUILT-IN LAUNCHER  •  DOWNLOAD / PLAY");
         play.setOnClickListener(v -> launchJavaLauncher());
-        Button download = button(root, "INSTALL / UPDATE JAVA LAUNCHER");
-        download.setOnClickListener(v -> openUrl(JAVA_LAUNCHER_URL));
 
         heading(root, "02  NUVEX FABRIC BRIDGE");
-        addLine(root, "Target profile: Minecraft Java 1.21.1 • Fabric • Java 21");
+        addLine(root, "Vanilla Minecraft Java • no Fabric/Forge requirement");
         TextView fabricInfo = addLine(root,
-            "The NUVEX Fabric Bridge must be installed in the selected launcher's game profile before AI control can connect.");
+            "The current AI bridge is a development transport. Vanilla in-process screen capture and input integration is still under development; no mod is required in the intended final design.");
         fabricInfo.setTextSize(12);
-        Button fabric = button(root, "OPEN FABRIC MOD BUILD STATUS");
-        fabric.setOnClickListener(v -> openUrl("https://github.com/tm0814400497-lab/NUVEX/actions/workflows/build-nuvex-craft-fabric.yml"));
 
         heading(root, "03  AI CONNECTION");
         state = addLine(root, "MCP SERVER  •  STOPPED");
@@ -110,7 +99,7 @@ public class MainActivity extends Activity {
         root.addView(actions);
 
         heading(root, "04  LIVE MINECRAFT SCREEN");
-        addLine(root, "The latest frame received from the Fabric Bridge appears here.");
+        addLine(root, "Development preview only. Final vanilla capture will read the built-in game renderer directly.");
         screenshotView = new ImageView(this);
         screenshotView.setBackgroundColor(Color.rgb(25, 32, 42));
         screenshotView.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -119,48 +108,24 @@ public class MainActivity extends Activity {
             LinearLayout.LayoutParams.MATCH_PARENT, previewHeight));
 
         TextView note = addLine(root,
-            "INTEGRATION STATUS: NUVEX can hand off to an installed MJLauncher. It does not yet start a selected Minecraft profile automatically, install the Fabric mod into the launcher's private game directory, or verify the screenshot/AI control loop on-device.");
+            "STATUS: Launcher source is integrated into this APK build path. In-app download, game launch, vanilla renderer capture/input, and physical-device validation must still pass before this is considered complete.");
         note.setTextColor(Color.rgb(255, 205, 125));
         note.setTextSize(12);
         setContentView(scroll);
     }
 
     private void refreshLauncherStatus() {
-        String installed = findInstalledLauncherPackage();
-        if (installed == null) {
-            launcherState.setText("Launcher: not detected — install MJLauncher first");
-        } else {
-            launcherState.setText("Launcher: installed (" + installed + ")");
-        }
-    }
-
-    private String findInstalledLauncherPackage() {
-        PackageManager pm = getPackageManager();
-        for (String packageName : LAUNCHER_PACKAGES) {
-            try {
-                if (pm.getLaunchIntentForPackage(packageName) != null) return packageName;
-            } catch (Exception ignored) {}
-        }
-        return null;
+        if (launcherState != null) launcherState.setText("Launcher: built into this NUVEX APK");
     }
 
     private void launchJavaLauncher() {
-        String packageName = findInstalledLauncherPackage();
-        if (packageName == null) {
-            launcherState.setText("Launcher: not installed — opening install page");
-            Toast.makeText(this, "MJLauncher was not detected. Install it, then return here.", Toast.LENGTH_LONG).show();
-            openUrl(JAVA_LAUNCHER_URL);
-            return;
-        }
         try {
-            Intent launch = getPackageManager().getLaunchIntentForPackage(packageName);
-            if (launch == null) throw new IllegalStateException("Launcher activity is unavailable");
-            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            Intent launch = new Intent(this, git.artdeell.mojo.TestStorageActivity.class);
             startActivity(launch);
-            launcherState.setText("Launcher: opened (" + packageName + ")");
+            launcherState.setText("Launcher: opening built-in game installer");
         } catch (Exception e) {
-            launcherState.setText("Launcher: could not open");
-            Toast.makeText(this, "Unable to open MJLauncher: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            launcherState.setText("Launcher: could not start");
+            Toast.makeText(this, "Unable to start built-in launcher: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
