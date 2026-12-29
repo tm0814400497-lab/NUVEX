@@ -1,3 +1,24 @@
-plugins {
-    id 'com.android.application' version '8.7.3' apply false
+// NUVEX CRAFT is built as one Android application using MojoLauncher runtime modules.
+tasks.register('prepareNuvexMojoManifest', Exec) {
+    workingDir projectDir
+    commandLine 'python3', 'scripts/integrate_mojo.py'
+}
+project(':app_mojo') {
+    afterEvaluate {
+        android {
+            defaultConfig {
+                applicationId 'com.nuvex.craft'
+                versionName '0.2.0'
+            }
+            sourceSets {
+                main.java.srcDir rootProject.file('android-app/app/src/main/java')
+            }
+        }
+        dependencies {
+            implementation 'org.nanohttpd:nanohttpd:2.3.1'
+        }
+        tasks.matching { it.name == 'preBuild' }.configureEach {
+            dependsOn rootProject.tasks.named('prepareNuvexMojoManifest')
+        }
+    }
 }
