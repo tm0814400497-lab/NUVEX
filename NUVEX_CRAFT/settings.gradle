@@ -9,12 +9,18 @@ rootProject.name = 'NuvexCraft'
 include ':app_mojo'
 include ':forge_installer'
 include ':NoBlocklist'
+include ':glfw'
 include ':glfw:jni_bindings'
+include ':mojoexec'
 include ':mojoexec:jni_bindings'
+include ':sdl'
 include ':sdl:jni_bindings'
 project(':app_mojo').projectDir = new File('mojo-launcher/app_mojo')
 project(':forge_installer').projectDir = new File('mojo-launcher/forge_installer')
 project(':NoBlocklist').projectDir = new File('mojo-launcher/NoBlocklist')
+project(':glfw').projectDir = new File('mojo-launcher/glfw')
+project(':mojoexec').projectDir = new File('mojo-launcher/mojoexec')
+project(':sdl').projectDir = new File('mojo-launcher/sdl')
 project(':glfw:jni_bindings').projectDir = new File('mojo-launcher/glfw/jni_bindings')
 project(':mojoexec:jni_bindings').projectDir = new File('mojo-launcher/mojoexec/jni_bindings')
 project(':sdl:jni_bindings').projectDir = new File('mojo-launcher/sdl/jni_bindings')
