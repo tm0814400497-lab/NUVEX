@@ -1,5 +1,20 @@
-pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+pluginManagement {
+    repositories { google(); mavenCentral(); gradlePluginPortal() }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
+    repositories { google(); mavenCentral(); maven { url "https://jitpack.io" } }
+}
 rootProject.name = 'NuvexCraft'
-include ':app'
-project(':app').projectDir = new File('android-app/app')
+include ':app_mojo'
+include ':forge_installer'
+include ':NoBlocklist'
+include ':glfw:jni_bindings'
+include ':mojoexec:jni_bindings'
+include ':sdl:jni_bindings'
+project(':app_mojo').projectDir = new File('mojo-launcher/app_mojo')
+project(':forge_installer').projectDir = new File('mojo-launcher/forge_installer')
+project(':NoBlocklist').projectDir = new File('mojo-launcher/NoBlocklist')
+project(':glfw:jni_bindings').projectDir = new File('mojo-launcher/glfw/jni_bindings')
+project(':mojoexec:jni_bindings').projectDir = new File('mojo-launcher/mojoexec/jni_bindings')
+project(':sdl:jni_bindings').projectDir = new File('mojo-launcher/sdl/jni_bindings')
