@@ -30,3 +30,6 @@ The single-APK Gradle wiring and build-time manifest integration have been added
 ## Licensing
 
 MojoLauncher is licensed under LGPL-3.0. Preserve its license notices and make the corresponding modified/source integration available when distributing builds. Minecraft assets and game binaries are obtained by the user through their own licensed account; they are not bundled into the NUVEX APK.
+
+
+The integration branch also maps the nested native submodule parent directories explicitly so Gradle can resolve `:glfw`, `:mojoexec`, and `:sdl` project paths during configuration.
