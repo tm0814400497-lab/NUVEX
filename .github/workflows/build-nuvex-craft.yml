@@ -41,11 +41,15 @@ jobs:
       - name: Verify APK output
         shell: bash
         run: |
-          test -s NUVEX_CRAFT/mojo-launcher/app_mojo/build/outputs/apk/full/debug/app-mojo-full-debug.apk
-          ls -lh NUVEX_CRAFT/android-app/app/build/outputs/apk/debug/app-debug.apk
+          set -euo pipefail
+          APK="$(find NUVEX_CRAFT/mojo-launcher/app_mojo/build/outputs/apk/full/debug -type f -name '*.apk' | head -n 1)"
+          test -n "$APK"
+          test -s "$APK"
+          echo "Integrated APK: $APK"
+          ls -lh "$APK"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: nuvex-craft-debug-apk
-          path: NUVEX_CRAFT/mojo-launcher/app_mojo/build/outputs/apk/full/debug/app-mojo-full-debug.apk
+          path: NUVEX_CRAFT/mojo-launcher/app_mojo/build/outputs/apk/full/debug/*.apk
           if-no-files-found: error
