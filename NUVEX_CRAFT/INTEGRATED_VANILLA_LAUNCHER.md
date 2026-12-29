@@ -62,3 +62,12 @@ The selected version must be visible to the user before download. The launcher s
 - The APK workflow triggered by this planning commit completed successfully (run 52288079468, artifact nuvex-craft-debug-apk, SHA-256 06cbfee59fbba7dd874b06533e63a02fd68be52005224cf91f15a0268deb65ba). This verifies only that the current NUVEX prototype compiles; it does not verify integrated Minecraft.
 - The earlier Fabric Bridge workflow run 52286753226 failed at the Gradle build step and produced no artifact. The vanilla no-mod architecture does not depend on this Fabric mod, so it should not block the vanilla launcher milestone.
 - No end-to-end single-app Minecraft download, install, embedded launch, or AI-control test has passed yet.
+
+
+## Download screen implementation decision (work item 2)
+
+- Use MojoLauncher's existing vanilla download pipeline, not a second custom downloader. The verified upstream implementation is `git.artdeell.mojo.tasks.mojson.MoJsonDownloader`; it downloads version metadata, libraries, client JAR and assets, performs file verification, extracts native libraries, and reports progress through `ProgressLayout.DOWNLOAD_GAME`.
+- Use MojoLauncher's `AsyncVersionList` and `VersionSelectorDialog`/`JVersionList` for the real release catalogue. The NUVEX screen will present only vanilla release profiles by default; Fabric/Forge/Quilt install entry points are not part of the intended user flow.
+- The first recommended low-resource candidate to test is Minecraft Java 1.12.2 (Java 8), but it is not yet locked as the default until the runtime and renderer are verified on the target Android device. The app must let the user choose another supported vanilla release.
+- The download button must invoke the actual launcher download task and display its real progress callbacks (including bytes/files and verification). Do not simulate percentage based on elapsed time or show a fake 100% state.
+- Source integration has started by pinning MojoLauncher branch `v3_openjdk` at commit `a7593f3ce1bdd8a2d0c820b59f9c7ee2f2713fc7` as a git submodule at `NUVEX_CRAFT/mojo-launcher`. `.gitmodules` preserves the upstream URL/branch; the NUVEX APK workflow now checks out recursive submodules. The NUVEX app module has not yet been converted to use the Mojo application module, so the download UI is not yet runnable from the APK.
