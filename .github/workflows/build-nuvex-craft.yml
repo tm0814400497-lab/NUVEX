@@ -34,10 +34,12 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865" "cmake;3.22.1"
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.5'
       - name: Build debug APK
         run: |
           cd NUVEX_CRAFT
-          gradle --no-daemon assembleFullDebug
+          ./mojo-launcher/gradlew --no-daemon assembleFullDebug
       - name: Verify APK output
         shell: bash
         run: |
