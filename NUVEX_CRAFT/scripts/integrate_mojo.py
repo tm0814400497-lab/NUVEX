@@ -3,7 +3,7 @@
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
-root = Path(__file__).resolve().parent
+root = Path(__file__).resolve().parent.parent
 manifest = root / "mojo-launcher/app_mojo/src/main/AndroidManifest.xml"
 if not manifest.is_file():
     raise SystemExit(f"MojoLauncher manifest missing: {manifest}")
