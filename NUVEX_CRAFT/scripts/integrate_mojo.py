@@ -42,11 +42,15 @@ intent = ET.SubElement(nuvex, "intent-filter")
 ET.SubElement(intent, "action", {A+"name": "android.intent.action.MAIN"})
 ET.SubElement(intent, "category", {A+"name": "android.intent.category.LAUNCHER"})
 
-# Override the upstream app display name without altering upstream source files.
-values = manifest.parent / "res/values"
-values.mkdir(parents=True, exist_ok=True)
-(values / "nuvex_strings.xml").write_text(
-    '<?xml version="1.0" encoding="utf-8"?>\n<resources><string name="app_short_name">NUVEX CRAFT AI</string></resources>\n',
-    encoding="utf-8")
+# Update the existing resource instead of defining a duplicate string.
+strings = manifest.parent / "res/values/strings.xml"
+if not strings.is_file():
+    raise SystemExit(f"MojoLauncher strings resource missing: {strings}")
+strings_tree = ET.parse(strings)
+short_name = strings_tree.find(".//string[@name='app_short_name']")
+if short_name is None:
+    raise SystemExit("MojoLauncher app_short_name resource missing")
+short_name.text = "NUVEX CRAFT AI"
+strings_tree.write(strings, encoding="utf-8", xml_declaration=True)
 tree.write(manifest, encoding="utf-8", xml_declaration=True)
 print("Prepared NUVEX launcher entry; retained Mojo storage, installer, runtime, renderer and game components.")
