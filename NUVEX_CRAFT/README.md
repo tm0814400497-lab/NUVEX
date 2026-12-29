@@ -1,30 +1,32 @@
-# NUVEX CRAFT AI
+# NUVEX CRAFT AI — Single APK integration
 
-Android landscape companion app and Fabric client bridge for Minecraft Java Edition 1.21.1.
+NUVEX CRAFT is being rebuilt as one Android application package. The integrated build uses the MojoLauncher Android application/runtime as its base and adds the NUVEX screen, MCP service, and bridge source into that same APK.
 
-## Architecture
-- `android-app`: landscape Android companion UI, authenticated MCP HTTP endpoint, and PLAY handoff to an installed MJLauncher.
-- `fabric-bridge`: Fabric client mod that publishes player state, polls queued commands, and provides the screenshot transport implementation.
-- Minecraft game files and Mojang assets are not bundled. Players must obtain game files through a legitimate account and compatible launcher.
+## Intended app flow
 
-## PLAY handoff
-NUVEX checks for the known MJLauncher package IDs (`git.artdeell.mjlaunch` and `git.artdeell.mjlaunch.debug`) and opens its launcher activity when found. If neither is installed, NUVEX opens the official MojoLauncher releases page. This is an app-to-app launcher handoff only: NUVEX does not yet select a game profile or start Minecraft automatically.
+1. Install and open **NUVEX CRAFT AI** only.
+2. Press **OPEN BUILT-IN LAUNCHER / DOWNLOAD / PLAY**.
+3. MojoLauncher's in-app storage/bootstrap flow opens as an internal Activity.
+4. Sign in with a Microsoft account that owns Minecraft Java Edition.
+5. Choose a compatible vanilla Minecraft Java version and let the launcher download the game metadata, client, libraries, assets, and required runtime to the device.
+6. Launch Minecraft from the built-in launcher. The game Activity and renderer remain in the same installed APK; Android may use internal processes for stability, but no second launcher APK is required.
 
-MojoLauncher is a separate LGPL-3.0 project. Its source and license are available at https://github.com/MojoLauncher/MojoLauncher. NUVEX does not bundle its APK or Minecraft game files.
+Minecraft game files are not bundled in the APK. They are downloaded on the device through the launcher after the user signs in. Existing launcher-managed files are reused when valid rather than being included in every APK update.
 
-## Target profile
-- Minecraft Java 1.21.1
-- Fabric Loader 0.16.x
-- Fabric API 0.102.1+1.21.1
-- Java 21
+## Build layout
 
-## Bridge connection
-The Fabric mod defaults to `http://127.0.0.1:8765` and reads the access token from JVM property `nuvex.token`. Start the Android MCP server, then configure:
-`-Dnuvex.endpoint=http://127.0.0.1:8765 -Dnuvex.token=YOUR_TOKEN`
+- `mojo-launcher`: pinned MojoLauncher source submodule (LGPL-3.0), including recursive GLFW, MojoExec, SDL and NoBlocklist source dependencies.
+- `app_mojo`: the Android application/runtime module used as the final APK base.
+- `android-app/app/src/main/java`: NUVEX Activity, MCP server and bridge Java sources added to the same app module through Gradle source sets.
+- `scripts/integrate_mojo.py`: build-time manifest integration. It keeps Mojo's storage/bootstrap, launcher, game Activity, services and providers, while making NUVEX the app entry Activity.
+- `fabric-bridge`: legacy experimental bridge; it is not required by the intended vanilla integration.
 
-The app exposes MCP at `/mcp`, and authenticated mod transport at `/bridge/state`, `/bridge/poll`, and `/bridge/screenshot`. All use the same bearer token.
+## Current integration boundary
 
-## Implementation status
-Implemented in source: landscape Android UI, installed-launcher detection and PLAY handoff, MCP server, player-state heartbeat, bridge online detection, queued movement/look/block actions, and screenshot upload/return path.
+The single-APK Gradle wiring and build-time manifest integration have been added on this branch. CI must still confirm the full native build and APK packaging. After a successful build, device tests are still required for first launch, Microsoft sign-in, download progress, local file reuse, vanilla game launch, landscape rendering, and device compatibility.
 
-Not yet verified end-to-end: launcher handoff on a physical device after this update, automatic selection/launch of a Minecraft profile, automatic Fabric installation into the launcher's private game directory, screenshot delivery on-device, autonomous navigation/pathfinding, inventory inspection/control, robust command acknowledgements, full MCP Streamable HTTP/SSE interoperability, and autonomous AI gameplay. Do not describe these as complete until built and tested on-device.
+**Not yet claimed complete:** NUVEX AI reading the vanilla renderer directly and sending game input without a Fabric mod. The current MCP/Fabric preview is experimental and is not the final vanilla screen-capture/input implementation.
+
+## Licensing
+
+MojoLauncher is licensed under LGPL-3.0. Preserve its license notices and make the corresponding modified/source integration available when distributing builds. Minecraft assets and game binaries are obtained by the user through their own licensed account; they are not bundled into the NUVEX APK.
