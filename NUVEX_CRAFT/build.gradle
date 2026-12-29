@@ -9,9 +9,22 @@ project(':app_mojo') {
             defaultConfig {
                 applicationId 'com.nuvex.craft'
                 versionName '0.2.0'
+                resValue 'string', 'group_id', 'com.nuvex'
             }
             sourceSets {
                 main.java.srcDir rootProject.file('android-app/app/src/main/java')
+            }
+        }
+        android {
+            buildTypes {
+                debug {
+                    resValue 'string', 'application_package', 'com.nuvex.craft.debug'
+                    resValue 'string', 'storageProviderAuthorities', 'com.nuvex.craft.scoped.gamefolder.debug'
+                }
+                release {
+                    resValue 'string', 'application_package', 'com.nuvex.craft'
+                    resValue 'string', 'storageProviderAuthorities', 'com.nuvex.craft.scoped.gamefolder'
+                }
             }
         }
         dependencies {
